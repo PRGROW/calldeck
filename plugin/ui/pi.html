@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>CallDeck Settings</title>
+  <style>
+    :root {
+      --bg: #2d2d2d;
+      --card: #232323;
+      --border: #3a3a3a;
+      --text: #e6ecf2;
+      --muted: #9aa5b1;
+      --accent: #22c55e;
+      --danger: #ef4444;
+      --input-bg: #1a1a1a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 10px 12px 18px;
+      background: var(--bg);
+      color: var(--text);
+      font: 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 11px;
+      margin-bottom: 10px;
+    }
+    .card-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      margin: 0 0 8px;
+    }
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #142a1e;
+      color: #4ade80;
+      border: 1px solid #22c55e66;
+    }
+    .pill.muted {
+      background: #331317;
+      color: #fca5a5;
+      border-color: #ef444477;
+    }
+    .pill.idle {
+      background: #1f2630;
+      color: #94a3b8;
+      border-color: #47556966;
+    }
+    .pill.onair {
+      background: #3b0d11;
+      color: #ff6b6b;
+      border-color: #ef4444aa;
+    }
+    .window-title {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: var(--input-bg);
+      padding: 5px 7px;
+      border-radius: 4px;
+      border: 1px solid #303030;
+    }
+    .field {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 7px;
+    }
+    .field:last-child { margin-bottom: 0; }
+    label.check {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      user-select: none;
+    }
+    input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+    select {
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid #444;
+      border-radius: 4px;
+      padding: 4px 6px;
+      font-size: 12px;
+      min-width: 155px;
+    }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .btn {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 5px;
+      border: 1px solid #22c55e88;
+      background: #143224;
+      color: #dcfce7;
+      font-weight: 600;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #1a4230; }
+    .btn.secondary {
+      border-color: #475569;
+      background: #1e242c;
+      color: #e2e8f0;
+    }
+    .btn.secondary:hover { background: #29323d; }
+    .hint {
+      font-size: 10.5px;
+      color: var(--muted);
+      margin: 5px 0 0;
+    }
+    .deck-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="card-title">Live Mic &amp; Call Status</div>
+    <div class="status-row">
+      <span id="micBadge" class="pill">MIC LIVE (100%)</span>
+      <span id="callBadge" class="pill idle">STANDBY</span>
+    </div>
+    <div id="meetingTitle" class="window-title" title="">No active meeting detected</div>
+    <div class="btn-row">
+      <button id="testMicBtn" class="btn secondary" type="button">Test Mic Mute</button>
+      <button id="refreshBtn" class="btn secondary" type="button">Refresh Status</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Meeting Control Settings</div>
+    <div class="field">
+      <span>Mic Mute Mode</span>
+      <select id="muteMode">
+        <option value="hardware">OS Hardware Mic (Recommended)</option>
+        <option value="hybrid">Hybrid (OS Mic + App Key)</option>
+        <option value="app">App Shortcut Only</option>
+      </select>
+    </div>
+    <div class="field">
+      <span>Meeting App Target</span>
+      <select id="preferredApp">
+        <option value="auto">Auto-Detect Active Call</option>
+        <option value="teams">Microsoft Teams</option>
+        <option value="zoom">Zoom</option>
+        <option value="meet">Google Meet</option>
+        <option value="discord">Discord</option>
+        <option value="slack">Slack Huddle</option>
+        <option value="webex">Cisco Webex</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="check">
+        <input id="doubleTapLeave" type="checkbox" checked />
+        <span>Require double-tap (3s guard) on Leave Call</span>
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Auto-Switch on Live Call</div>
+    <div class="field">
+      <label class="check">
+        <input id="autoSwitchOnCall" type="checkbox" />
+        <span>Auto-switch deck to CallDeck when joining a call</span>
+      </label>
+    </div>
+    <div class="field">
+      <label class="check">
+        <input id="returnOnEnd" type="checkbox" checked />
+        <span>Return to previous profile when call ends</span>
+      </label>
+    </div>
+    <div id="deckList" class="deck-list" style="margin-top:8px;">
+      <span class="hint">Detecting connected Stream Decks...</span>
+    </div>
+    <button id="installBtn" class="btn" type="button">Install / Open CallDeck Profile</button>
+    <p class="hint">100% local &mdash; real OS audio mute works even when Teams/Zoom APIs break.</p>
+  </div>
+
+  <script src="pi.js"></script>
+</body>
+</html>

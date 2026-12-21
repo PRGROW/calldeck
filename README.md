@@ -1,0 +1,100 @@
+# CallDeck — Free Open-Source Universal Meeting Controller for Stream Deck
+
+![CallDeck Banner](assets/calldeck-banner.png)
+
+[![Release Build](https://github.com/PRGROW/calldeck/actions/workflows/release.yml/badge.svg)](https://github.com/PRGROW/calldeck/actions/workflows/release.yml)
+[![Latest Release](https://img.shields.io/github/v/release/PRGROW/calldeck?label=download&color=22c55e)](https://github.com/PRGROW/calldeck/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**Microsoft Teams broke its official Stream Deck plugin API. Zoom, Google Meet, Discord, Slack Huddles, and Webex all use different shortcuts. And paid universal mute utilities cost \$29–\$49.**
+
+**CallDeck** is a **100% free, MIT open-source, zero-cloud `.streamDeckPlugin`** that gives you bulletproof universal meeting controls across **all 6 platforms** with real OS-level microphone mute LED sync, Push-to-Talk, Camera, Raise Hand, Double-Tap Guarded Leave Call, and a live **ON AIR** call duration timer.
+
+---
+
+## Why CallDeck Never Breaks
+
+- **Real OS Hardware Mic Mute Sync (Zero API Breakage):** Instead of relying on fragile app APIs that break on every Microsoft Teams update, CallDeck reads and toggles your **real OS default microphone mute state** directly via **Windows Core Audio (`IAudioEndpointVolume`)** or **macOS CoreAudio**.
+  - Key glows **BRIGHT RED (`MUTED`)** when muted and **EMERALD GREEN (`LIVE`)** when unmuted — always 100% truthful, even when your call window is minimized or in the background!
+  - Prefer in-app mute or hybrid mute? Switch seamlessly between **OS Hardware Mic**, **Hybrid (OS Mic + App Shortcut)**, and **App Shortcut Only** right in the Property Inspector.
+- **Works Automatically Across 6 Platforms (Zero Browser Extensions):**
+  - **Microsoft Teams** *(distinguishes active meeting windows from idle `Chat | ...` views!)*
+  - **Zoom**
+  - **Google Meet** *(Chrome, Edge, Brave, Firefox, Safari, Arc, Vivaldi)*
+  - **Discord**
+  - **Slack Huddles**
+  - **Cisco Webex**
+- **Hold-to-Speak Push-to-Talk Everywhere:** Hold the `PTT` key to unmute your mic live (`SPEAKING`); release to instantly mute again — works across Teams, Zoom, Meet, Discord, Slack, and Webex.
+- **Safe Double-Tap Leave Call:** First tap arms the key (`TAP AGAIN` crimson alert for 3 seconds); second tap leaves the meeting — no more accidental mid-call hang-ups!
+- **Live ON AIR Status & Call Timer:** Automatically lights up **ON AIR** with a ticking `MM:SS` duration counter whenever a live meeting is detected.
+- **Optional Auto-Switch on Live Call:** Enable one checkbox in settings to automatically flip your Stream Deck to **CallDeck** when you join a call and return to your previous profile when the call ends.
+- **Zero npm Dependencies & 100% Local:** Runs on Stream Deck's built-in **Node.js 24** runtime + a tiny ~13 KB native Windows Core Audio helper (`call-bridge.exe`). Zero telemetry, zero accounts, zero API keys.
+
+---
+
+## Quick Install (30 Seconds)
+
+1. Download **`CallDeck.streamDeckPlugin`** from the [**Latest Release**](https://github.com/PRGROW/calldeck/releases/latest).
+2. Double-click **`CallDeck.streamDeckPlugin`** to install into Elgato Stream Deck (v6.5+ / v7 / v8 on **Windows** or **macOS**).
+3. On first startup, CallDeck automatically installs the pre-built dark-glass profile for your connected Stream Deck model (`XL`, `MK.2`, `+`, `Neo`, or `Mini`) and OS (`Windows` or `macOS`).
+4. Or drag any of the 6 live actions from the **CallDeck** sidebar category onto your existing profiles!
+
+> **macOS note:** On first run, macOS may prompt for **System Events** / Accessibility permission so CallDeck can read active meeting window titles and dispatch `⌘` shortcuts.
+
+---
+
+## Included Live Actions
+
+| Action | Description |
+| --- | --- |
+| **Universal Mic Mute (Live LED)** | Real OS microphone mute state (`MUTED` red / `LIVE` green) + active platform pill (`TEAMS`, `ZOOM`, `MEET`, `DISCORD`, `SLACK`, `WEBEX`, `OS MIC`). |
+| **Push-to-Talk (Hold to Speak)** | Hold to unmute your hardware mic (`SPEAKING` cyan); release to instantly re-mute (`HOLD PTT`). |
+| **Universal Camera Toggle** | Dispatches the exact camera toggle shortcut to whichever meeting window is active. |
+| **Universal Raise Hand** | Dispatches Raise Hand to the active meeting (`Teams`, `Zoom`, `Google Meet`, `Webex`) with visual toggle feedback. |
+| **Safe Leave Call (Double-Tap)** | Leaves the active call with a built-in 3-second double-tap confirmation guard (configurable in settings). |
+| **ON AIR Call Status & Timer** | Live **ON AIR** badge + ticking `MM:SS` elapsed duration counter when a live call is detected. |
+
+---
+
+## Bundled Dark-Glass Profiles (All 5 Stream Deck Models)
+
+Every bundled profile includes all 6 live CallDeck actions plus quick meeting launchers (`Teams`, `Zoom`, `Google Meet`, `Discord`, `Slack`, `Webex`) and 1-tap live chat snippets (`"Heads up, I think you're muted!"`, `"One second — right with you!"`, `"BRB in 2 minutes!"`):
+
+| Device | Grid | Pages | Included |
+| --- | :---: | :---: | --- |
+| **Stream Deck XL** | 8×4 (32 keys) | 1 | All 6 live actions + 6 platform launchers + 8 chat snippets + 8 notes helpers |
+| **Stream Deck MK.2 / Classic** | 5×3 (15 keys) | 2 | Live Call Controls + Quick Chat & Notes |
+| **Stream Deck +** | 4×2 (8 LCD keys) | 2 | Live Call + Chat & Launch |
+| **Stream Deck Neo** | 4×2 (8 LCD keys) | 2 | Live Call + Chat & Launch |
+| **Stream Deck Mini** | 3×2 (6 keys) | 2 | Live Call + Extras |
+
+---
+
+## Building from Source & Running Tests
+
+Requirements: Python 3.10+, `Pillow`, Node.js 20+ (or Stream Deck's built-in Node.js 24), and on Windows the built-in .NET `csc.exe` compiler (included in Windows 10/11).
+
+```powershell
+pip install -r requirements.txt
+python build_plugin.py
+```
+
+Run both automated test suites:
+
+```powershell
+python -m unittest discover -s tests -v
+node --test tests/detector.test.mjs
+```
+
+---
+
+## Companion Open-Source Stream Deck Projects
+
+- [**WorkspaceDeck**](https://github.com/PRGROW/workspacedeck) — Zero-extension auto-switching Google Workspace Stream Deck plugin (Sheets, Docs, Slides, Gmail, Calendar, Drive, Meet).
+- [**streamdeck-google-workspace**](https://github.com/PRGROW/streamdeck-google-workspace) — Standalone 70-profile Google Workspace pack & 1-tap Workspace Hub installer.
+
+---
+
+## License
+
+MIT License — free for personal and commercial use. See [LICENSE](LICENSE).

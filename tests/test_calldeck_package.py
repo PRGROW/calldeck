@@ -1,0 +1,129 @@
+"""End-to-end validation suite for the built CallDeck.streamDeckPlugin archive."""
+
+from io import BytesIO
+import json
+from pathlib import Path
+import unittest
+import zipfile
+from PIL import Image
+
+from build_plugin import DEVICES, LAYOUTS, PLUGIN_UUID, sd_v2_folder_id
+
+ROOT = Path(__file__).resolve().parent.parent
+PKG_PATH = ROOT / "dist" / "CallDeck.streamDeckPlugin"
+PREFIX = f"{PLUGIN_UUID}.sdPlugin/"
+
+
+class TestCallDeckPackage(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        assert PKG_PATH.exists(), f"Missing built package: {PKG_PATH}"
+        cls.zf = zipfile.ZipFile(PKG_PATH, "r")
+        cls.names = set(cls.zf.namelist())
+        cls.manifest = json.loads(cls.zf.read(f"{PREFIX}manifest.json").decode("utf-8"))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.zf.close()
+
+    def test_archive_integrity(self):
+        self.assertIsNone(self.zf.testzip())
+
+    def test_manifest_and_core_files(self):
+        m = self.manifest
+        self.assertEqual(m["UUID"], PLUGIN_UUID)
+        self.assertEqual(m["SDKVersion"], 2)
+        self.assertEqual(m["Nodejs"]["Version"], "24")
+        self.assertEqual(m["CodePath"], "bin/plugin.mjs")
+        self.assertEqual(m["PropertyInspectorPath"], "ui/pi.html")
+        self.assertEqual(len(m["Actions"]), 6)
+        self.assertEqual(len(m["Profiles"]), 10)
+
+        for rel in [
+            "bin/plugin.mjs",
+            "bin/detector.mjs",
+            "bin/icons.mjs",
+            "bin/call-bridge.exe",
+            "ui/pi.html",
+            "ui/pi.js",
+        ]:
+            self.assertIn(f"{PREFIX}{rel}", self.names, f"Missing {rel}")
+
+        exe_bytes = self.zf.read(f"{PREFIX}bin/call-bridge.exe")
+        self.assertGreater(len(exe_bytes), 2048)
+        self.assertEqual(exe_bytes[:2], b"MZ")
+
+    def test_all_manifest_icons_exist_1x_and_2x(self):
+        m = self.manifest
+        icon_bases = [m["Icon"], m["CategoryIcon"]]
+        for act in m["Actions"]:
+            icon_bases.append(act["Icon"])
+            for st in act["States"]:
+                icon_bases.append(st["Image"])
+
+        for base in icon_bases:
+            for suffix in (".png", "@2x.png"):
+                arc = f"{PREFIX}{base}{suffix}"
+                self.assertIn(arc, self.names, f"Missing icon {arc}")
+                img = Image.open(BytesIO(self.zf.read(arc)))
+                self.assertGreater(img.width, 0)
+                self.assertGreater(img.height, 0)
+
+    def test_all_10_bundled_profiles_have_all_6_live_actions_and_valid_keys(self):
+        expected_live_uuids = {a["UUID"] for a in self.manifest["Actions"]}
+        for prof_entry in self.manifest["Profiles"]:
+            prof_rel = f"{prof_entry['Name']}.streamDeckProfile"
+            arc = f"{PREFIX}{prof_rel}"
+            self.assertIn(arc, self.names, f"Missing bundled profile {arc}")
+
+            dev_id = next(k for k, v in DEVICES.items() if v["type"] == prof_entry["DeviceType"])
+            is_mac = "(macOS)" in prof_entry["Name"]
+            expected_pages = len(LAYOUTS[dev_id])
+
+            with zipfile.ZipFile(BytesIO(self.zf.read(arc)), "r") as pz:
+                self.assertIsNone(pz.testzip())
+                pnames = set(pz.namelist())
+                root_manifests = [n for n in pnames if n.endswith(".sdProfile/manifest.json")]
+                self.assertEqual(len(root_manifests), 1)
+                root_path = root_manifests[0]
+                sd_root = root_path[: -len("manifest.json")]
+                rm = json.loads(pz.read(root_path).decode("utf-8"))
+
+                self.assertEqual(rm["Version"], "2.0")
+                self.assertEqual(rm["InstalledByPluginUUID"], PLUGIN_UUID)
+                self.assertEqual(rm["Device"]["Model"], DEVICES[dev_id]["model"])
+
+                page_uuids = rm["Pages"]["Pages"]
+                self.assertEqual(len(page_uuids), expected_pages)
+
+                def_folder = sd_v2_folder_id(rm["Pages"]["Default"])
+                self.assertIn(f"{sd_root}Profiles/{def_folder}/manifest.json", pnames)
+
+                found_live = set()
+                for idx, puuid in enumerate(page_uuids):
+                    pfolder = sd_v2_folder_id(puuid)
+                    pm = json.loads(pz.read(f"{sd_root}Profiles/{pfolder}/manifest.json").decode("utf-8"))
+                    actions = pm["Controllers"][0]["Actions"]
+                    self.assertEqual(len(actions), DEVICES[dev_id]["cols"] * DEVICES[dev_id]["rows"])
+
+                    for coord, act in actions.items():
+                        img_rel = act["States"][0]["Image"]
+                        img_arc = f"{sd_root}Profiles/{pfolder}/{img_rel}"
+                        self.assertIn(img_arc, pnames, f"Missing image {img_arc}")
+                        if idx == 0 and coord == "0,0":
+                            im = Image.open(BytesIO(pz.read(img_arc)))
+                            self.assertEqual(im.size, (144, 144))
+
+                        if act["UUID"] in expected_live_uuids:
+                            found_live.add(act["UUID"])
+                        elif act["UUID"] == "com.elgato.streamdeck.system.hotkey":
+                            hk = act["Settings"]["Hotkeys"][0]
+                            if not is_mac:
+                                self.assertGreater(hk["VKeyCode"], 0)
+                            self.assertGreater(hk["QTKeyCode"], 0)
+
+                self.assertEqual(found_live, expected_live_uuids, f"Missing live actions in {prof_rel}")
+
+
+if __name__ == "__main__":
+    unittest.main()

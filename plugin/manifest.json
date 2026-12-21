@@ -1,0 +1,159 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "io.github.prgrow.calldeck",
+  "Name": "CallDeck",
+  "Version": "1.0.0.0",
+  "Author": "PRGROW",
+  "Description": "Free, open-source universal meeting controller for Stream Deck. Real OS hardware mic mute sync, Push-to-Talk, Camera, Raise Hand, Safe Leave Call, and Live ON AIR timer across Teams, Zoom, Google Meet, Discord, Slack Huddles & Webex.",
+  "URL": "https://github.com/PRGROW/calldeck",
+  "Icon": "imgs/plugin-icon",
+  "Category": "CallDeck",
+  "CategoryIcon": "imgs/category",
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "6.5"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    },
+    {
+      "Platform": "mac",
+      "MinimumVersion": "12"
+    }
+  ],
+  "Nodejs": {
+    "Version": "24"
+  },
+  "CodePath": "bin/plugin.mjs",
+  "PropertyInspectorPath": "ui/pi.html",
+  "Actions": [
+    {
+      "UUID": "io.github.prgrow.calldeck.mic-toggle",
+      "Name": "Universal Mic Mute (Live LED)",
+      "Tooltip": "Shows real OS microphone mute state (RED = Muted, GREEN = Live) and toggles mute across Teams, Zoom, Meet, Discord, Slack & Webex.",
+      "Icon": "imgs/action-mic",
+      "Controllers": ["Keypad"],
+      "DisableAutomaticStates": true,
+      "States": [{ "Image": "imgs/key-mic", "TitleAlignment": "bottom", "FontSize": 10 }]
+    },
+    {
+      "UUID": "io.github.prgrow.calldeck.ptt",
+      "Name": "Push-to-Talk (Hold to Speak)",
+      "Tooltip": "Hold to unmute your hardware microphone while speaking; release to immediately mute again.",
+      "Icon": "imgs/action-ptt",
+      "Controllers": ["Keypad"],
+      "DisableAutomaticStates": true,
+      "States": [{ "Image": "imgs/key-ptt", "TitleAlignment": "bottom", "FontSize": 10 }]
+    },
+    {
+      "UUID": "io.github.prgrow.calldeck.camera-toggle",
+      "Name": "Universal Camera Toggle",
+      "Tooltip": "Toggles camera in whichever meeting app is currently active (Teams, Zoom, Google Meet, Webex).",
+      "Icon": "imgs/action-camera",
+      "Controllers": ["Keypad"],
+      "DisableAutomaticStates": true,
+      "States": [{ "Image": "imgs/key-camera", "TitleAlignment": "bottom", "FontSize": 10 }]
+    },
+    {
+      "UUID": "io.github.prgrow.calldeck.hand-toggle",
+      "Name": "Universal Raise Hand",
+      "Tooltip": "Raises or lowers your hand in the active meeting (Teams, Zoom, Google Meet, Webex).",
+      "Icon": "imgs/action-hand",
+      "Controllers": ["Keypad"],
+      "DisableAutomaticStates": true,
+      "States": [{ "Image": "imgs/key-hand", "TitleAlignment": "bottom", "FontSize": 10 }]
+    },
+    {
+      "UUID": "io.github.prgrow.calldeck.leave-call",
+      "Name": "Safe Leave Call (Double-Tap)",
+      "Tooltip": "Leaves the active meeting with an optional 3-second double-tap confirmation guard to prevent accidental hang-ups.",
+      "Icon": "imgs/action-leave",
+      "Controllers": ["Keypad"],
+      "DisableAutomaticStates": true,
+      "States": [{ "Image": "imgs/key-leave", "TitleAlignment": "bottom", "FontSize": 10 }]
+    },
+    {
+      "UUID": "io.github.prgrow.calldeck.call-status",
+      "Name": "ON AIR Call Status & Timer",
+      "Tooltip": "Displays live ON AIR status, detected meeting platform, and elapsed call duration.",
+      "Icon": "imgs/action-status",
+      "Controllers": ["Keypad"],
+      "DisableAutomaticStates": true,
+      "States": [{ "Image": "imgs/key-status", "TitleAlignment": "bottom", "FontSize": 10 }]
+    }
+  ],
+  "Profiles": [
+    {
+      "Name": "profiles/CallDeck XL (Windows)",
+      "DeviceType": 2,
+      "Readonly": false,
+      "DontAutoSwitchWhenInstalled": true,
+      "AutoInstall": false
+    },
+    {
+      "Name": "profiles/CallDeck MK2 (Windows)",
+      "DeviceType": 0,
+      "Readonly": false,
+      "DontAutoSwitchWhenInstalled": true,
+      "AutoInstall": false
+    },
+    {
+      "Name": "profiles/CallDeck Plus (Windows)",
+      "DeviceType": 7,
+      "Readonly": false,
+      "DontAutoSwitchWhenInstalled": true,
+      "AutoInstall": false
+    },
+    {
+      "Name": "profiles/CallDeck Neo (Windows)",
+      "DeviceType": 9,
+      "Readonly": false,
+      "DontAutoSwitchWhenInstalled": true,
+      "AutoInstall": false
+    },
+    {
+      "Name": "profiles/CallDeck Mini (Windows)",
+      "DeviceType": 1,
+      "Readonly": false,
+      "DontAutoSwitchWhenInstalled": true,
+      "AutoInstall": false
+    },
+    {
+      "Name": "profiles/CallDeck XL (macOS)",
+      "DeviceType": 2,
+      "Readonly": false,
+      "DontAutoSwitchWhenInstalled": true,
+      "AutoInstall": false
+    },
+    {
+      "Name": "profiles/CallDeck MK2 (macOS)",
+      "DeviceType": 0,
+      "Readonly": false,
+      "DontAutoSwitchWhenInstalled": true,
+      "AutoInstall": false
+    },
+    {
+      "Name": "profiles/CallDeck Plus (macOS)",
+      "DeviceType": 7,
+      "Readonly": false,
+      "DontAutoSwitchWhenInstalled": true,
+      "AutoInstall": false
+    },
+    {
+      "Name": "profiles/CallDeck Neo (macOS)",
+      "DeviceType": 9,
+      "Readonly": false,
+      "DontAutoSwitchWhenInstalled": true,
+      "AutoInstall": false
+    },
+    {
+      "Name": "profiles/CallDeck Mini (macOS)",
+      "DeviceType": 1,
+      "Readonly": false,
+      "DontAutoSwitchWhenInstalled": true,
+      "AutoInstall": false
+    }
+  ]
+}
