@@ -31,7 +31,7 @@ DIST_DIR = ROOT / "dist"
 ASSETS_DIR = ROOT / "assets"
 
 PLUGIN_UUID = "io.github.prgrow.calldeck"
-PLUGIN_VERSION = "1.1.0.0"
+PLUGIN_VERSION = "1.1.1.0"
 
 DEVICES = {
     "xl":   {"name": "XL",   "full_name": "Stream Deck XL",   "model": "20GAT9901", "type": 2, "cols": 8, "rows": 4},
@@ -98,12 +98,12 @@ KEYS: Dict[str, KeySpec] = {
     s.key_id: s
     for s in [
         # 6 Live CallDeck Plugin Actions
-        KeySpec("mic",         "Mic Mute",     "voice",       "sheets",  live_action("mic-toggle",    "Universal Mic Mute (Live LED)")),
-        KeySpec("ptt",         "Push Talk",    "voice",       "text",    live_action("ptt",           "Push-to-Talk (Hold to Speak)")),
-        KeySpec("camera",      "Camera",       "camera",      "cal",     live_action("camera-toggle", "Universal Camera Toggle")),
+        KeySpec("mic",         "Mic Mute",     "voice",       "sheets",  live_action("mic-toggle",    "Universal Mic Mute")),
+        KeySpec("ptt",         "Push Talk",    "voice",       "text",    live_action("ptt",           "Push-to-Talk")),
+        KeySpec("camera",      "Camera",       "camera",      "cal",     live_action("camera-toggle", "Universal Camera")),
         KeySpec("hand",        "Raise Hand",   "hand",        "paste",   live_action("hand-toggle",   "Universal Raise Hand")),
-        KeySpec("on_air",      "ON AIR",       "time",        "danger",  live_action("call-status",   "ON AIR Call Status & Timer")),
-        KeySpec("leave",       "Leave Call",   "hangup",      "danger",  live_action("leave-call",    "Safe Leave Call (Double-Tap)")),
+        KeySpec("on_air",      "ON AIR",       "time",        "danger",  live_action("call-status",   "ON AIR Status & Timer")),
+        KeySpec("leave",       "Leave Call",   "hangup",      "danger",  live_action("leave-call",    "Safe Leave Call")),
 
         # Quick Meeting Launchers
         KeySpec("new_meet",    "New Meet",     "meet_new",    "meet",    web("https://meet.new")),
@@ -237,14 +237,12 @@ def _make_plugin_icon(size: int) -> Image.Image:
 
 
 def _make_mono_icon(size: int, kind: str) -> Image.Image:
-    """Render clean monochrome Stream Deck sidebar icons."""
+    """Render pure white (#FFFFFF) monochrome Stream Deck sidebar icons (Marketplace compliant)."""
     sc = 4
     w = size * sc
     img = Image.new("RGBA", (w, w), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    fg = (226, 234, 242, 255)
-    accent = (34, 197, 94, 255)
-    danger = (239, 68, 68, 255)
+    fg = (255, 255, 255, 255)
     sw = max(2, w // 11)
     cx, cy = w // 2, w // 2
 
@@ -257,12 +255,12 @@ def _make_mono_icon(size: int, kind: str) -> Image.Image:
         d.line([(cx - int(w * 0.16), int(w * 0.88)), (cx + int(w * 0.16), int(w * 0.88))], fill=fg, width=sw)
         if kind == "category":
             dr = max(3, w // 10)
-            d.ellipse([int(w * 0.78) - dr, int(w * 0.22) - dr, int(w * 0.78) + dr, int(w * 0.22) + dr], fill=accent)
+            d.ellipse([int(w * 0.78) - dr, int(w * 0.22) - dr, int(w * 0.78) + dr, int(w * 0.22) + dr], fill=fg)
     elif kind == "ptt":
         r = int(w * 0.34)
         d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=fg, width=sw)
         ir = int(w * 0.14)
-        d.ellipse([cx - ir, cy - ir, cx + ir, cy + ir], fill=accent)
+        d.ellipse([cx - ir, cy - ir, cx + ir, cy + ir], fill=fg)
     elif kind == "camera":
         d.rounded_rectangle([int(w * 0.12), int(w * 0.28), int(w * 0.64), int(w * 0.72)], radius=max(2, w // 12), outline=fg, width=sw)
         d.polygon([(int(w * 0.68), cy), (int(w * 0.88), int(w * 0.32)), (int(w * 0.88), int(w * 0.68))], fill=fg)
@@ -271,22 +269,22 @@ def _make_mono_icon(size: int, kind: str) -> Image.Image:
         for fx in (0.34, 0.46, 0.58, 0.68):
             d.line([(int(w * fx), int(w * 0.18)), (int(w * fx), int(w * 0.46))], fill=fg, width=sw)
     elif kind == "leave":
-        d.arc([int(w * 0.14), int(w * 0.38), int(w * 0.86), int(w * 0.90)], start=200, end=340, fill=danger, width=max(3, w // 8))
+        d.arc([int(w * 0.14), int(w * 0.38), int(w * 0.86), int(w * 0.90)], start=200, end=340, fill=fg, width=max(3, w // 8))
     elif kind == "status":
         r = int(w * 0.34)
         d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=fg, width=sw)
         ir = int(w * 0.15)
-        d.ellipse([cx - ir, cy - ir, cx + ir, cy + ir], fill=danger)
+        d.ellipse([cx - ir, cy - ir, cx + ir, cy + ir], fill=fg)
     elif kind == "dial-mic":
         r = int(w * 0.36)
-        d.arc([cx - r, cy - r, cx + r, cy + r], start=135, end=405, fill=accent, width=sw)
+        d.arc([cx - r, cy - r, cx + r, cy + r], start=135, end=405, fill=fg, width=sw)
         d.line([(cx, cy), (cx + int(r * 0.65), cy - int(r * 0.45))], fill=fg, width=sw)
         ir = max(3, w // 12)
         d.ellipse([cx - ir, cy - ir, cx + ir, cy + ir], fill=fg)
     elif kind == "dial-spk":
         d.polygon([(int(w * 0.14), int(w * 0.38)), (int(w * 0.34), int(w * 0.38)), (int(w * 0.56), int(w * 0.18)), (int(w * 0.56), int(w * 0.82)), (int(w * 0.34), int(w * 0.62)), (int(w * 0.14), int(w * 0.62))], outline=fg, width=sw)
-        d.arc([int(w * 0.54), int(w * 0.30), int(w * 0.80), int(w * 0.70)], start=305, end=415, fill=(56, 189, 248, 255), width=sw)
-        d.arc([int(w * 0.60), int(w * 0.18), int(w * 0.92), int(w * 0.82)], start=305, end=415, fill=(56, 189, 248, 255), width=sw)
+        d.arc([int(w * 0.54), int(w * 0.30), int(w * 0.80), int(w * 0.70)], start=305, end=415, fill=fg, width=sw)
+        d.arc([int(w * 0.60), int(w * 0.18), int(w * 0.92), int(w * 0.82)], start=305, end=415, fill=fg, width=sw)
 
     return img.resize((size, size), Image.Resampling.LANCZOS)
 
@@ -495,7 +493,7 @@ def build_device_profile(
                     "0,0": {
                         "ActionID": det_uuid(f"encoder:{seed_prefix}:p{p_idx}:0,0"),
                         "LinkedTitle": True,
-                        "Name": "Mic Gain & Mute Dial (Stream Deck +)",
+                        "Name": "Mic Gain & Mute Dial",
                         "Plugin": {"Name": "CallDeck", "UUID": PLUGIN_UUID, "Version": PLUGIN_VERSION},
                         "Resources": None,
                         "Settings": {},
@@ -506,7 +504,7 @@ def build_device_profile(
                     "1,0": {
                         "ActionID": det_uuid(f"encoder:{seed_prefix}:p{p_idx}:1,0"),
                         "LinkedTitle": True,
-                        "Name": "Call Audio Volume Dial (Stream Deck +)",
+                        "Name": "Call Audio Volume Dial",
                         "Plugin": {"Name": "CallDeck", "UUID": PLUGIN_UUID, "Version": PLUGIN_VERSION},
                         "Resources": None,
                         "Settings": {},
