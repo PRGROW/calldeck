@@ -31,7 +31,7 @@ DIST_DIR = ROOT / "dist"
 ASSETS_DIR = ROOT / "assets"
 
 PLUGIN_UUID = "io.github.prgrow.calldeck"
-PLUGIN_VERSION = "1.0.0.0"
+PLUGIN_VERSION = "1.1.0.0"
 
 DEVICES = {
     "xl":   {"name": "XL",   "full_name": "Stream Deck XL",   "model": "20GAT9901", "type": 2, "cols": 8, "rows": 4},
@@ -277,6 +277,16 @@ def _make_mono_icon(size: int, kind: str) -> Image.Image:
         d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=fg, width=sw)
         ir = int(w * 0.15)
         d.ellipse([cx - ir, cy - ir, cx + ir, cy + ir], fill=danger)
+    elif kind == "dial-mic":
+        r = int(w * 0.36)
+        d.arc([cx - r, cy - r, cx + r, cy + r], start=135, end=405, fill=accent, width=sw)
+        d.line([(cx, cy), (cx + int(r * 0.65), cy - int(r * 0.45))], fill=fg, width=sw)
+        ir = max(3, w // 12)
+        d.ellipse([cx - ir, cy - ir, cx + ir, cy + ir], fill=fg)
+    elif kind == "dial-spk":
+        d.polygon([(int(w * 0.14), int(w * 0.38)), (int(w * 0.34), int(w * 0.38)), (int(w * 0.56), int(w * 0.18)), (int(w * 0.56), int(w * 0.82)), (int(w * 0.34), int(w * 0.62)), (int(w * 0.14), int(w * 0.62))], outline=fg, width=sw)
+        d.arc([int(w * 0.54), int(w * 0.30), int(w * 0.80), int(w * 0.70)], start=305, end=415, fill=(56, 189, 248, 255), width=sw)
+        d.arc([int(w * 0.60), int(w * 0.18), int(w * 0.92), int(w * 0.82)], start=305, end=415, fill=(56, 189, 248, 255), width=sw)
 
     return img.resize((size, size), Image.Resampling.LANCZOS)
 
@@ -291,17 +301,19 @@ def generate_plugin_icons() -> None:
     _make_mono_icon(28, "category").save(imgs_dir / "category.png", optimize=True)
     _make_mono_icon(56, "category").save(imgs_dir / "category@2x.png", optimize=True)
 
-    for suffix in ("mic", "ptt", "camera", "hand", "leave", "status"):
+    for suffix in ("mic", "ptt", "camera", "hand", "leave", "status", "dial-mic", "dial-spk"):
         _make_mono_icon(20, suffix).save(imgs_dir / f"action-{suffix}.png", optimize=True)
         _make_mono_icon(40, suffix).save(imgs_dir / f"action-{suffix}@2x.png", optimize=True)
 
     key_defaults = {
-        "mic":    ("Mic Mute",   "voice",  "sheets"),
-        "ptt":    ("Push Talk",  "voice",  "text"),
-        "camera": ("Camera",     "camera", "cal"),
-        "hand":   ("Raise Hand", "hand",   "paste"),
-        "leave":  ("Leave Call", "hangup", "danger"),
-        "status": ("ON AIR",     "time",   "danger"),
+        "mic":      ("Mic Mute",   "voice",  "sheets"),
+        "ptt":      ("Push Talk",  "voice",  "text"),
+        "camera":   ("Camera",     "camera", "cal"),
+        "hand":     ("Raise Hand", "hand",   "paste"),
+        "leave":    ("Leave Call", "hangup", "danger"),
+        "status":   ("ON AIR",     "time",   "danger"),
+        "dial-mic": ("Mic Gain",   "voice",  "sheets"),
+        "dial-spk": ("Call Audio", "voice",  "blue"),
     }
     for suffix, (lbl, glyph, cat) in key_defaults.items():
         img = render_icon(lbl, glyph, cat)
@@ -477,8 +489,36 @@ def build_device_profile(
                 zf.writestr(f"{base}/Profiles/{p_folder}/Images/{img_name}", icon_cache[cache_key])
                 actions[f"{col},{row}"] = build_action_json(spec, img_name, os_name, f"{seed_prefix}:p{p_idx}:{col},{row}")
 
+            controllers = [{"Actions": actions, "Type": "Keypad"}]
+            if device_id == "plus":
+                encoder_actions = {
+                    "0,0": {
+                        "ActionID": det_uuid(f"encoder:{seed_prefix}:p{p_idx}:0,0"),
+                        "LinkedTitle": True,
+                        "Name": "Mic Gain & Mute Dial (Stream Deck +)",
+                        "Plugin": {"Name": "CallDeck", "UUID": PLUGIN_UUID, "Version": PLUGIN_VERSION},
+                        "Resources": None,
+                        "Settings": {},
+                        "State": 0,
+                        "States": [{"Title": "Mic Gain"}],
+                        "UUID": f"{PLUGIN_UUID}.mic-dial",
+                    },
+                    "1,0": {
+                        "ActionID": det_uuid(f"encoder:{seed_prefix}:p{p_idx}:1,0"),
+                        "LinkedTitle": True,
+                        "Name": "Call Audio Volume Dial (Stream Deck +)",
+                        "Plugin": {"Name": "CallDeck", "UUID": PLUGIN_UUID, "Version": PLUGIN_VERSION},
+                        "Resources": None,
+                        "Settings": {},
+                        "State": 0,
+                        "States": [{"Title": "Call Audio"}],
+                        "UUID": f"{PLUGIN_UUID}.speaker-dial",
+                    },
+                }
+                controllers.append({"Actions": encoder_actions, "Type": "Encoder"})
+
             page_manifest = {
-                "Controllers": [{"Actions": actions, "Type": "Keypad"}],
+                "Controllers": controllers,
                 "Icon": "",
                 "Name": p_name,
             }

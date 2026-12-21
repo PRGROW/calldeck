@@ -32,11 +32,12 @@ class TestCallDeckPackage(unittest.TestCase):
     def test_manifest_and_core_files(self):
         m = self.manifest
         self.assertEqual(m["UUID"], PLUGIN_UUID)
+        self.assertEqual(m["Version"], "1.1.0.0")
         self.assertEqual(m["SDKVersion"], 2)
         self.assertEqual(m["Nodejs"]["Version"], "24")
         self.assertEqual(m["CodePath"], "bin/plugin.mjs")
         self.assertEqual(m["PropertyInspectorPath"], "ui/pi.html")
-        self.assertEqual(len(m["Actions"]), 6)
+        self.assertEqual(len(m["Actions"]), 8)
         self.assertEqual(len(m["Profiles"]), 10)
 
         for rel in [
@@ -44,10 +45,15 @@ class TestCallDeckPackage(unittest.TestCase):
             "bin/detector.mjs",
             "bin/icons.mjs",
             "bin/call-bridge.exe",
+            "layouts/audio-dial.json",
             "ui/pi.html",
             "ui/pi.js",
         ]:
             self.assertIn(f"{PREFIX}{rel}", self.names, f"Missing {rel}")
+
+        layout = json.loads(self.zf.read(f"{PREFIX}layouts/audio-dial.json").decode("utf-8"))
+        item_keys = {it["key"] for it in layout["items"]}
+        self.assertEqual(item_keys, {"title", "icon", "value", "indicator"})
 
         exe_bytes = self.zf.read(f"{PREFIX}bin/call-bridge.exe")
         self.assertGreater(len(exe_bytes), 2048)
@@ -69,8 +75,9 @@ class TestCallDeckPackage(unittest.TestCase):
                 self.assertGreater(img.width, 0)
                 self.assertGreater(img.height, 0)
 
-    def test_all_10_bundled_profiles_have_all_6_live_actions_and_valid_keys(self):
-        expected_live_uuids = {a["UUID"] for a in self.manifest["Actions"]}
+    def test_all_10_bundled_profiles_have_all_live_actions_and_valid_keys(self):
+        expected_keypad_uuids = {a["UUID"] for a in self.manifest["Actions"] if "Keypad" in a["Controllers"]}
+        expected_encoder_uuids = {a["UUID"] for a in self.manifest["Actions"] if "Encoder" in a["Controllers"]}
         for prof_entry in self.manifest["Profiles"]:
             prof_rel = f"{prof_entry['Name']}.streamDeckProfile"
             arc = f"{PREFIX}{prof_rel}"
@@ -99,7 +106,8 @@ class TestCallDeckPackage(unittest.TestCase):
                 def_folder = sd_v2_folder_id(rm["Pages"]["Default"])
                 self.assertIn(f"{sd_root}Profiles/{def_folder}/manifest.json", pnames)
 
-                found_live = set()
+                found_keypad = set()
+                found_encoder = set()
                 for idx, puuid in enumerate(page_uuids):
                     pfolder = sd_v2_folder_id(puuid)
                     pm = json.loads(pz.read(f"{sd_root}Profiles/{pfolder}/manifest.json").decode("utf-8"))
@@ -114,15 +122,24 @@ class TestCallDeckPackage(unittest.TestCase):
                             im = Image.open(BytesIO(pz.read(img_arc)))
                             self.assertEqual(im.size, (144, 144))
 
-                        if act["UUID"] in expected_live_uuids:
-                            found_live.add(act["UUID"])
+                        if act["UUID"] in expected_keypad_uuids:
+                            found_keypad.add(act["UUID"])
                         elif act["UUID"] == "com.elgato.streamdeck.system.hotkey":
                             hk = act["Settings"]["Hotkeys"][0]
                             if not is_mac:
                                 self.assertGreater(hk["VKeyCode"], 0)
                             self.assertGreater(hk["QTKeyCode"], 0)
 
-                self.assertEqual(found_live, expected_live_uuids, f"Missing live actions in {prof_rel}")
+                    if dev_id == "plus":
+                        enc_ctrl = next((c for c in pm["Controllers"] if c["Type"] == "Encoder"), None)
+                        self.assertIsNotNone(enc_ctrl, f"Missing Encoder controller in {prof_rel}")
+                        for act in enc_ctrl["Actions"].values():
+                            if act["UUID"] in expected_encoder_uuids:
+                                found_encoder.add(act["UUID"])
+
+                self.assertEqual(found_keypad, expected_keypad_uuids, f"Missing live keypad actions in {prof_rel}")
+                if dev_id == "plus":
+                    self.assertEqual(found_encoder, expected_encoder_uuids, f"Missing live encoder actions in {prof_rel}")
 
 
 if __name__ == "__main__":

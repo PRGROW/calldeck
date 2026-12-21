@@ -54,19 +54,22 @@ jobs:
         run: |
           $tag = $env:GITHUB_REF_NAME
           $notes = @'
+          ![CallDeck Live Key States Demo](https://raw.githubusercontent.com/PRGROW/calldeck/main/assets/calldeck-demo.gif)
+
           ## CallDeck __TAG__ — Free Open-Source Universal Meeting Controller for Stream Deck
 
           Double-click **`CallDeck.streamDeckPlugin`** below to install into Elgato Stream Deck (v6.5+ / v7 / v8 on **Windows** and **macOS**).
 
           ### Highlights
           - **Real OS Hardware Mic Mute Sync (Zero API Breakage):** Reads and toggles your actual Windows Core Audio / macOS CoreAudio default microphone mute state — glowing bright **RED (`MUTED`)** or **GREEN (`LIVE`)** even when Microsoft Teams breaks its API or your call window is minimized.
+          - **Stream Deck + Rotary Dials & Touchstrip (`v1.1.0`):** Dedicated **Mic Gain & Mute Dial** and **Call Audio Volume Dial** — twist to adjust live OS mic gain or speaker volume (`0–100%`), press dial or tap touchstrip to mute/unmute with live color meters!
           - **Works Across 6 Meeting Platforms:** Automatic detection and shortcut routing for **Microsoft Teams, Zoom, Google Meet, Discord, Slack Huddles, and Webex** — zero browser extensions, zero cloud, zero login.
-          - **6 Live Dark-Glass Actions:** Universal Mic Mute, Hold-to-Speak Push-to-Talk, Universal Camera, Universal Raise Hand, Safe Double-Tap Leave Call (3s confirmation guard), and Live **ON AIR** Call Timer.
+          - **8 Live Dark-Glass Actions:** Universal Mic Mute, Hold-to-Speak Push-to-Talk, Universal Camera, Universal Raise Hand, Safe Double-Tap Leave Call (3s guard), Live **ON AIR** Call Timer, plus 2 Stream Deck + Rotary Dials.
           - **All 5 Stream Deck Models Included:** Bundled Windows & macOS profiles for **XL, MK.2, +, Neo, and Mini**.
           '@ -replace '__TAG__', $tag
 
           $notesFile = Join-Path $env:RUNNER_TEMP "release-notes.md"
-          Set-Content -Path $notesFile -Value $notes -Encoding utf8
+          [System.IO.File]::WriteAllText($notesFile, $notes, (New-Object System.Text.UTF8Encoding($false)))
 
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {

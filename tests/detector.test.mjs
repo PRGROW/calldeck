@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { CALL_APPS, classifyWindow, getShortcutFor, selectActiveMeeting } from "../plugin/bin/detector.mjs";
 import {
   renderCameraKey,
+  renderDialMicIcon,
+  renderDialSpeakerIcon,
   renderHandKey,
   renderLeaveKey,
   renderMicKey,
@@ -93,6 +95,10 @@ test("SVG renderers generate valid crisp dark-glass icons for every action state
     [renderLeaveKey({ activeApp: "zoom", armed: false }), ["LEAVE CALL", "ZOOM"]],
     [renderOnAirKey({ inCall: true, activeApp: "teams", elapsedLabel: "14:22", muted: true }), ["ON AIR", "14:22", "TEAMS"]],
     [renderOnAirKey({ inCall: false, activeApp: null, elapsedLabel: "", muted: false }), ["STANDBY", "NO CALL"]],
+    [renderDialMicIcon({ muted: true }), ["#ff5c5c"]],
+    [renderDialMicIcon({ muted: false }), ["#22c55e"]],
+    [renderDialSpeakerIcon({ muted: true, volume: 60 }), ["#fbbf24"]],
+    [renderDialSpeakerIcon({ muted: false, volume: 80 }), ["#38bdf8"]],
   ];
 
   for (const [uri, needles] of checks) {

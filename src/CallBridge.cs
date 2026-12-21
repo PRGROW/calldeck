@@ -20,8 +20,10 @@ namespace CallDeckBridge
         private static readonly Guid ClsidDeviceEnumerator = new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E");
         private static readonly Guid IidEndpointVolume = new Guid("5CDF2C82-841E-4546-9722-0CF74078229A");
 
+        private const int FlowRender = 0;
         private const int FlowCapture = 1;
         private const int RoleConsole = 0;
+        private const int RoleMultimedia = 1;
         private const int RoleCommunications = 2;
         private const uint ClsCtxAll = 23;
 
@@ -53,7 +55,8 @@ namespace CallDeckBridge
             int Slot1();
             int Slot2();
             int Slot3();
-            int Slot4();
+            [PreserveSig]
+            int SetMasterScalar(float level, ref Guid ctx);
             int Slot5();
             [PreserveSig]
             int GetMasterScalar(out float level);
@@ -160,18 +163,41 @@ namespace CallDeckBridge
 
             if (cmd == "MIC_TOGGLE")
             {
-                ToggleHardwareMic();
+                ToggleEndpointMute(FlowCapture);
                 EmitSnapshot(force: true);
             }
             else if (cmd == "MIC_MUTE")
             {
-                SetHardwareMicMute(true);
+                SetEndpointMute(FlowCapture, true);
                 EmitSnapshot(force: true);
             }
             else if (cmd == "MIC_UNMUTE")
             {
-                SetHardwareMicMute(false);
+                SetEndpointMute(FlowCapture, false);
                 EmitSnapshot(force: true);
+            }
+            else if (cmd.StartsWith("MIC_VOL_DELTA "))
+            {
+                int delta;
+                if (int.TryParse(cmd.Substring(14).Trim(), out delta))
+                {
+                    AdjustEndpointVolume(FlowCapture, delta);
+                    EmitSnapshot(force: true);
+                }
+            }
+            else if (cmd == "SPK_TOGGLE")
+            {
+                ToggleEndpointMute(FlowRender);
+                EmitSnapshot(force: true);
+            }
+            else if (cmd.StartsWith("SPK_VOL_DELTA "))
+            {
+                int delta;
+                if (int.TryParse(cmd.Substring(14).Trim(), out delta))
+                {
+                    AdjustEndpointVolume(FlowRender, delta);
+                    EmitSnapshot(force: true);
+                }
             }
             else if (cmd == "PING")
             {
@@ -190,7 +216,7 @@ namespace CallDeckBridge
             }
         }
 
-        private static IMicVolumeControl OpenMicVolume()
+        private static IMicVolumeControl OpenEndpointVolume(int flow)
         {
             Type comType = Type.GetTypeFromCLSID(ClsidDeviceEnumerator);
             if (comType == null) return null;
@@ -198,10 +224,11 @@ namespace CallDeckBridge
             try
             {
                 IAudioDevice dev = null;
-                int hr = enumerator.GetDefaultEndpoint(FlowCapture, RoleCommunications, out dev);
+                int primaryRole = (flow == FlowCapture) ? RoleCommunications : RoleMultimedia;
+                int hr = enumerator.GetDefaultEndpoint(flow, primaryRole, out dev);
                 if (hr != 0 || dev == null)
                 {
-                    hr = enumerator.GetDefaultEndpoint(FlowCapture, RoleConsole, out dev);
+                    hr = enumerator.GetDefaultEndpoint(flow, RoleConsole, out dev);
                 }
                 if (hr != 0 || dev == null) return null;
                 try
@@ -223,7 +250,7 @@ namespace CallDeckBridge
             }
         }
 
-        private static void ReadMicState(out bool available, out bool muted, out int volumePct)
+        private static void ReadEndpointState(int flow, out bool available, out bool muted, out int volumePct)
         {
             available = false;
             muted = false;
@@ -233,7 +260,7 @@ namespace CallDeckBridge
                 IMicVolumeControl vol = null;
                 try
                 {
-                    vol = OpenMicVolume();
+                    vol = OpenEndpointVolume(flow);
                     if (vol == null) return;
                     bool m;
                     float lvl;
@@ -258,14 +285,14 @@ namespace CallDeckBridge
             }
         }
 
-        private static void SetHardwareMicMute(bool mute)
+        private static void SetEndpointMute(int flow, bool mute)
         {
             lock (AudioLock)
             {
                 IMicVolumeControl vol = null;
                 try
                 {
-                    vol = OpenMicVolume();
+                    vol = OpenEndpointVolume(flow);
                     if (vol == null) return;
                     Guid ctx = Guid.Empty;
                     vol.SetMute(mute, ref ctx);
@@ -281,20 +308,48 @@ namespace CallDeckBridge
             }
         }
 
-        private static void ToggleHardwareMic()
+        private static void ToggleEndpointMute(int flow)
         {
             lock (AudioLock)
             {
                 IMicVolumeControl vol = null;
                 try
                 {
-                    vol = OpenMicVolume();
+                    vol = OpenEndpointVolume(flow);
                     if (vol == null) return;
                     bool current;
                     if (vol.GetMute(out current) == 0)
                     {
                         Guid ctx = Guid.Empty;
                         vol.SetMute(!current, ref ctx);
+                    }
+                }
+                catch
+                {
+                    // Ignore transient audio endpoint errors
+                }
+                finally
+                {
+                    if (vol != null) Marshal.ReleaseComObject(vol);
+                }
+            }
+        }
+
+        private static void AdjustEndpointVolume(int flow, int deltaPct)
+        {
+            lock (AudioLock)
+            {
+                IMicVolumeControl vol = null;
+                try
+                {
+                    vol = OpenEndpointVolume(flow);
+                    if (vol == null) return;
+                    float current;
+                    if (vol.GetMasterScalar(out current) == 0)
+                    {
+                        float next = Math.Max(0f, Math.Min(1f, current + (deltaPct / 100f)));
+                        Guid ctx = Guid.Empty;
+                        vol.SetMasterScalar(next, ref ctx);
                     }
                 }
                 catch
@@ -427,15 +482,19 @@ namespace CallDeckBridge
 
         private static void EmitSnapshot(bool force)
         {
-            bool micAvail, micMuted;
-            int micVol;
-            ReadMicState(out micAvail, out micMuted, out micVol);
+            bool micAvail, micMuted, spkAvail, spkMuted;
+            int micVol, spkVol;
+            ReadEndpointState(FlowCapture, out micAvail, out micMuted, out micVol);
+            ReadEndpointState(FlowRender, out spkAvail, out spkMuted, out spkVol);
             string winJson = BuildWindowsJson();
 
             string payload =
                 "{\"micAvailable\":" + (micAvail ? "true" : "false") +
                 ",\"micMuted\":" + (micMuted ? "true" : "false") +
                 ",\"micVolume\":" + micVol +
+                ",\"spkAvailable\":" + (spkAvail ? "true" : "false") +
+                ",\"spkMuted\":" + (spkMuted ? "true" : "false") +
+                ",\"spkVolume\":" + spkVol +
                 ",\"windows\":" + winJson + "}";
 
             lock (OutputLock)

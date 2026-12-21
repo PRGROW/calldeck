@@ -179,3 +179,32 @@ export function renderOnAirKey({ inCall, activeApp, elapsedLabel, muted }) {
       <text x="72" y="121" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="${muted ? "#f87171" : "#94a3b8"}">${escXml(subText)}</text>`,
   });
 }
+
+/** 7. Stream Deck + Touchstrip Mic Icon (72x72 transparent SVG) */
+export function renderDialMicIcon({ muted }) {
+  const accent = muted ? "#ef4444" : "#22c55e";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72">
+  <rect x="26" y="10" width="20" height="30" rx="10" fill="${muted ? "none" : accent}" fill-opacity="${muted ? "0" : "0.25"}" stroke="${accent}" stroke-width="4"/>
+  <path d="M16 32 C16 48, 56 48, 56 32" fill="none" stroke="${accent}" stroke-width="4" stroke-linecap="round"/>
+  <line x1="36" y1="46" x2="36" y2="60" stroke="${accent}" stroke-width="4" stroke-linecap="round"/>
+  <line x1="24" y1="60" x2="48" y2="60" stroke="${accent}" stroke-width="4" stroke-linecap="round"/>
+  ${muted ? `<line x1="12" y1="12" x2="60" y2="60" stroke="#ff5c5c" stroke-width="5.5" stroke-linecap="round"/>` : ""}
+</svg>`;
+  return toDataUri(svg);
+}
+
+/** 8. Stream Deck + Touchstrip Speaker Icon (72x72 transparent SVG) */
+export function renderDialSpeakerIcon({ muted, volume = 50 }) {
+  const accent = muted ? "#f59e0b" : "#38bdf8";
+  const waves = muted
+    ? `<line x1="46" y1="24" x2="62" y2="48" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="round"/>
+       <line x1="62" y1="24" x2="46" y2="48" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="round"/>`
+    : `${volume > 0 ? `<path d="M46 27 C52 32, 52 40, 46 45" fill="none" stroke="${accent}" stroke-width="4" stroke-linecap="round"/>` : ""}
+       ${volume > 45 ? `<path d="M53 19 C63 28, 63 44, 53 53" fill="none" stroke="${accent}" stroke-width="4" stroke-linecap="round"/>` : ""}`;
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72">
+  <polygon points="10,27 23,27 38,14 38,58 23,45 10,45" fill="${accent}" fill-opacity="0.22" stroke="${accent}" stroke-width="4" stroke-linejoin="round"/>
+  ${waves}
+</svg>`;
+  return toDataUri(svg);
+}

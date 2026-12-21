@@ -55,6 +55,8 @@
 | **Universal Raise Hand** | Dispatches Raise Hand to the active meeting (`Teams`, `Zoom`, `Google Meet`, `Webex`) with visual toggle feedback. |
 | **Safe Leave Call (Double-Tap)** | Leaves the active call with a built-in 3-second double-tap confirmation guard (configurable in settings). |
 | **ON AIR Call Status & Timer** | Live **ON AIR** badge + ticking `MM:SS` elapsed duration counter when a live call is detected. |
+| **Mic Gain & Mute Dial *(Stream Deck +)*** | Twist to adjust real OS microphone gain (`0–100%`) with a live green/red touchstrip bar; press dial or tap touchstrip to mute/unmute. |
+| **Call Audio Volume Dial *(Stream Deck +)*** | Twist to adjust real OS speaker/headset call volume (`0–100%`) with a live blue/amber touchstrip bar; press or tap to mute/unmute. |
 
 ---
 
@@ -66,7 +68,7 @@ Every bundled profile includes all 6 live CallDeck actions plus quick meeting la
 | --- | :---: | :---: | --- |
 | **Stream Deck XL** | 8×4 (32 keys) | 1 | All 6 live actions + 6 platform launchers + 8 chat snippets + 8 notes helpers |
 | **Stream Deck MK.2 / Classic** | 5×3 (15 keys) | 2 | Live Call Controls + Quick Chat & Notes |
-| **Stream Deck +** | 4×2 (8 LCD keys) | 2 | Live Call + Chat & Launch |
+| **Stream Deck +** | 4×2 (8 LCD keys) + 2 Rotary Dials | 2 | Live Call + Chat & Launch + **Mic Gain & Call Volume Dials** |
 | **Stream Deck Neo** | 4×2 (8 LCD keys) | 2 | Live Call + Chat & Launch |
 | **Stream Deck Mini** | 3×2 (6 keys) | 2 | Live Call + Extras |
 

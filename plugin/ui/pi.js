@@ -10,6 +10,7 @@ let globalSettings = {
   double_tap_leave: true,
   auto_switch_on_call: false,
   return_on_end: true,
+  dial_step: 4,
   decks_off: [],
   installed_decks: [],
 };
@@ -41,6 +42,7 @@ function renderForm() {
   document.getElementById("muteMode").value = globalSettings.mute_mode || "hardware";
   document.getElementById("preferredApp").value = globalSettings.preferred_app || "auto";
   document.getElementById("doubleTapLeave").checked = globalSettings.double_tap_leave !== false;
+  document.getElementById("dialStep").value = Number(globalSettings.dial_step || 4);
   document.getElementById("autoSwitchOnCall").checked = !!globalSettings.auto_switch_on_call;
   document.getElementById("returnOnEnd").checked = globalSettings.return_on_end !== false;
   renderDecks();
@@ -124,6 +126,12 @@ function wireEvents() {
   });
   document.getElementById("doubleTapLeave").addEventListener("change", (e) => {
     globalSettings.double_tap_leave = e.target.checked;
+    saveGlobal();
+  });
+  document.getElementById("dialStep").addEventListener("change", (e) => {
+    const v = Math.max(1, Math.min(20, parseInt(e.target.value, 10) || 4));
+    globalSettings.dial_step = v;
+    e.target.value = v;
     saveGlobal();
   });
   document.getElementById("autoSwitchOnCall").addEventListener("change", (e) => {

@@ -17,6 +17,8 @@ import { fileURLToPath } from "node:url";
 import { CALL_APPS, getShortcutFor, selectActiveMeeting } from "./detector.mjs";
 import {
   renderCameraKey,
+  renderDialMicIcon,
+  renderDialSpeakerIcon,
   renderHandKey,
   renderLeaveKey,
   renderMicKey,
@@ -42,6 +44,7 @@ const DEFAULT_GLOBAL_SETTINGS = {
   double_tap_leave: true,
   auto_switch_on_call: false,
   return_on_end: true,
+  dial_step: 4,                // % volume step per Stream Deck + dial tick
   decks_off: [],
   installed_decks: [],
 };
@@ -81,6 +84,9 @@ let micAvailable = true;
 let micMuted = false;
 let micVolume = 100;
 let lastMacVolume = 75;
+let spkAvailable = true;
+let spkMuted = false;
+let spkVolume = 100;
 
 let activeMeeting = null;      // { app, inCall, hwnd, process, title, foreground } | null
 let callStartedAt = null;
@@ -177,6 +183,51 @@ function refreshAllKeys() {
       case "io.github.prgrow.calldeck.call-status":
         img = renderOnAirKey({ inCall, activeApp: appId, elapsedLabel, muted: micMuted });
         break;
+      case "io.github.prgrow.calldeck.mic-dial": {
+        const appLabel = appId && CALL_APPS[appId] ? CALL_APPS[appId].short : "OS MIC";
+        send({
+          event: "setFeedback",
+          context,
+          payload: {
+            title: {
+              value: micMuted ? `MUTED · ${appLabel}` : `MIC · ${appLabel}`,
+              color: micMuted ? "#fca5a5" : "#e2e8f0",
+            },
+            value: {
+              value: !micAvailable ? "N/A" : (micMuted ? "MUTED" : `${micVolume}%`),
+              color: micMuted ? "#f87171" : "#86efac",
+            },
+            icon: renderDialMicIcon({ muted: micMuted || !micAvailable }),
+            indicator: {
+              value: micMuted || !micAvailable ? 0 : micVolume,
+              bar_fill_c: micMuted ? "#ef4444" : "#22c55e",
+            },
+          },
+        });
+        break;
+      }
+      case "io.github.prgrow.calldeck.speaker-dial": {
+        send({
+          event: "setFeedback",
+          context,
+          payload: {
+            title: {
+              value: spkMuted ? "AUDIO MUTED" : "CALL AUDIO",
+              color: spkMuted ? "#fde68a" : "#e2e8f0",
+            },
+            value: {
+              value: !spkAvailable ? "N/A" : (spkMuted ? "MUTED" : `${spkVolume}%`),
+              color: spkMuted ? "#fbbf24" : "#7dd3fc",
+            },
+            icon: renderDialSpeakerIcon({ muted: spkMuted || !spkAvailable, volume: spkVolume }),
+            indicator: {
+              value: spkMuted || !spkAvailable ? 0 : spkVolume,
+              bar_fill_c: spkMuted ? "#f59e0b" : "#38bdf8",
+            },
+          },
+        });
+        break;
+      }
       default:
         break;
     }
@@ -250,6 +301,42 @@ function sendMicCommand(mode) {
   else if (mode === "unmute") writeBridge("MIC_UNMUTE");
 }
 
+function sendMicVolumeDelta(deltaPct) {
+  if (!deltaPct) return;
+  if (IS_MAC) {
+    const next = Math.max(0, Math.min(100, micVolume + deltaPct));
+    execFile("osascript", ["-e", `set volume input volume ${next}`], () => {
+      micVolume = next;
+      micMuted = next === 0;
+      if (next > 0) lastMacVolume = next;
+      refreshAllKeys();
+    });
+    return;
+  }
+  writeBridge(`MIC_VOL_DELTA ${deltaPct}`);
+}
+
+function sendSpeakerCommand(mode, deltaPct = 0) {
+  if (IS_MAC) {
+    if (mode === "toggle") {
+      const nextMuted = !spkMuted;
+      execFile("osascript", ["-e", `set volume output muted ${nextMuted}`], () => {
+        spkMuted = nextMuted;
+        refreshAllKeys();
+      });
+    } else if (mode === "delta" && deltaPct) {
+      const next = Math.max(0, Math.min(100, spkVolume + deltaPct));
+      execFile("osascript", ["-e", `set volume output volume ${next}`], () => {
+        spkVolume = next;
+        refreshAllKeys();
+      });
+    }
+    return;
+  }
+  if (mode === "toggle") writeBridge("SPK_TOGGLE");
+  else if (mode === "delta" && deltaPct) writeBridge(`SPK_VOL_DELTA ${deltaPct}`);
+}
+
 function dispatchAppAction(actionName) {
   const appId = resolvedAppId();
   if (!appId) {
@@ -312,6 +399,9 @@ function onBridgeSnapshot(snap) {
     micVolume = snap.micVolume;
     if (IS_MAC && snap.micVolume > 0) lastMacVolume = snap.micVolume;
   }
+  if (typeof snap.spkAvailable === "boolean") spkAvailable = snap.spkAvailable;
+  if (typeof snap.spkMuted === "boolean") spkMuted = snap.spkMuted;
+  if (typeof snap.spkVolume === "number") spkVolume = snap.spkVolume;
 
   const prevInCall = !!(activeMeeting && activeMeeting.inCall);
   activeMeeting = selectActiveMeeting(snap.windows || []);
@@ -383,6 +473,8 @@ function startMacBridge() {
     app.includeStandardAdditions = true;
     const vs = app.getVolumeSettings();
     const inVol = Number(vs.inputVolume || 0);
+    const outVol = Number(vs.outputVolume || 0);
+    const outMuted = !!vs.outputMuted;
     const se = Application("System Events");
     const wins = [];
     const watched = ["Microsoft Teams", "zoom.us", "Discord", "Slack", "Webex", "Google Chrome", "Safari", "Microsoft Edge", "Brave Browser", "Arc"];
@@ -401,7 +493,7 @@ function startMacBridge() {
         } catch (e) {}
       }
     } catch (e) {}
-    JSON.stringify({ micAvailable: true, micMuted: inVol === 0, micVolume: inVol, windows: wins });
+    JSON.stringify({ micAvailable: true, micMuted: inVol === 0, micVolume: inVol, spkAvailable: true, spkMuted: outMuted, spkVolume: outVol, windows: wins });
   `;
 
   const poll = () => {
@@ -557,6 +649,29 @@ function handleMessage(msg) {
         pttSpeaking = false;
         sendMicCommand("mute");
         refreshAllKeys();
+      }
+      break;
+    }
+
+    case "dialRotate": {
+      const ticks = Number((msg.payload && msg.payload.ticks) || 0);
+      const step = Math.max(1, Math.min(20, Number(globalSettings.dial_step || 4)));
+      if (msg.action === "io.github.prgrow.calldeck.mic-dial") {
+        sendMicVolumeDelta(ticks * step);
+      } else if (msg.action === "io.github.prgrow.calldeck.speaker-dial") {
+        sendSpeakerCommand("delta", ticks * step);
+      }
+      break;
+    }
+
+    case "dialDown":
+    case "touchTap": {
+      if (msg.action === "io.github.prgrow.calldeck.mic-dial") {
+        const mode = globalSettings.mute_mode || "hardware";
+        if (mode === "hardware" || mode === "hybrid") sendMicCommand("toggle");
+        if (mode === "app" || mode === "hybrid") dispatchAppAction("mute");
+      } else if (msg.action === "io.github.prgrow.calldeck.speaker-dial") {
+        sendSpeakerCommand("toggle");
       }
       break;
     }
