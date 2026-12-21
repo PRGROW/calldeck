@@ -31,7 +31,7 @@ DIST_DIR = ROOT / "dist"
 ASSETS_DIR = ROOT / "assets"
 
 PLUGIN_UUID = "io.github.prgrow.calldeck"
-PLUGIN_VERSION = "1.1.1.0"
+PLUGIN_VERSION = "1.1.2.0"
 
 DEVICES = {
     "xl":   {"name": "XL",   "full_name": "Stream Deck XL",   "model": "20GAT9901", "type": 2, "cols": 8, "rows": 4},

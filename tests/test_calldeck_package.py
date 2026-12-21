@@ -32,7 +32,7 @@ class TestCallDeckPackage(unittest.TestCase):
     def test_manifest_and_core_files(self):
         m = self.manifest
         self.assertEqual(m["UUID"], PLUGIN_UUID)
-        self.assertEqual(m["Version"], "1.1.1.0")
+        self.assertEqual(m["Version"], "1.1.2.0")
         self.assertEqual(m["SDKVersion"], 3)
         self.assertEqual(m["Nodejs"]["Version"], "24")
         self.assertEqual(m["CodePath"], "bin/plugin.mjs")
