@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CallDeck — Free Open-Source Universal Meeting Controller for Stream Deck</title>
+  <meta name="description" content="Free, MIT open-source Stream Deck plugin with real OS hardware mic mute LED sync, Push-to-Talk, Stream Deck + rotary dials, Safe Leave Call, and ON AIR timer across Microsoft Teams, Zoom, Google Meet, Discord, Slack Huddles & Webex." />
+  <meta property="og:title" content="CallDeck — Free Open-Source Stream Deck Meeting Controller" />
+  <meta property="og:description" content="Real Windows/macOS hardware mic mute sync (zero Teams API breakage), Push-to-Talk, Stream Deck + rotary dials, and live ON AIR timer across 6 meeting platforms." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://prgrow.github.io/calldeck/" />
+  <meta property="og:image" content="https://raw.githubusercontent.com/PRGROW/calldeck/main/assets/calldeck-xl-preview.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "CallDeck",
+    "operatingSystem": "Windows 10, Windows 11, macOS 12+",
+    "applicationCategory": "UtilitiesApplication",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "softwareVersion": "1.1.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "url": "https://prgrow.github.io/calldeck/",
+    "downloadUrl": "https://github.com/PRGROW/calldeck/releases/latest/download/CallDeck.streamDeckPlugin"
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #080c11;
+      --surface: #0f151e;
+      --card: #141c27;
+      --border: #243244;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --cyan: #06b6d4;
+      --amber: #f59e0b;
+      --blue: #3b82f6;
+      --indigo: #6366f1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 20% 0%, #112233 0%, var(--bg) 52%);
+      color: var(--text);
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    a { color: #60a5fa; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+
+    /* Nav */
+    header {
+      border-bottom: 1px solid #1b2533;
+      background: rgba(8, 12, 17, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 19px;
+      color: var(--text);
+    }
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); text-decoration: none; }
+    .btn-primary {
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      color: #052e16;
+      box-shadow: 0 6px 24px rgba(34, 197, 94, 0.28);
+    }
+    .btn-primary:hover { background: linear-gradient(135deg, #22c55e, #4ade80); }
+    .btn-secondary {
+      background: var(--card);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { border-color: #475569; background: #1a2433; }
+
+    /* Hero */
+    .hero {
+      padding: 54px 0 34px;
+      text-align: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 52px);
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+      margin: 0 auto 16px;
+      max-width: 820px;
+    }
+    .hero p.lead {
+      font-size: clamp(16px, 2vw, 19px);
+      color: var(--muted);
+      max-width: 720px;
+      margin: 0 auto 28px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Interactive Simulator */
+    .sim-section { padding: 18px 0 56px; }
+    .sim-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+    }
+    .sim-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .seg {
+      display: inline-flex;
+      background: #0a0f16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .seg button {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .seg button.active {
+      background: #1e293b;
+      color: #f8fafc;
+    }
+    .app-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .app-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #111824;
+      color: var(--muted);
+      border: 1px solid #263447;
+      cursor: pointer;
+    }
+    .app-pill.active {
+      color: #fff;
+      border-color: var(--pill-color, #6366f1);
+      background: rgba(99, 102, 241, 0.22);
+    }
+    .deck-bezel {
+      background: #0e1116;
+      border: 2px solid #2b3544;
+      border-radius: 22px;
+      padding: 18px;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .key-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 760px) {
+      .key-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .sd-key {
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #161c22, #0b0f14);
+      border: 2.5px solid #2e3b4d;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 8px;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      transition: transform 0.08s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .sd-key:active { transform: scale(0.95); }
+    .sd-key .topbar {
+      width: 44%;
+      height: 4px;
+      border-radius: 3px;
+      background: var(--k-accent, #64748b);
+    }
+    .sd-key .badge {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #111821;
+      border: 1px solid var(--k-badge, #6366f1);
+      color: var(--k-badge, #6366f1);
+    }
+    .sd-key .glyph {
+      font-size: 26px;
+      line-height: 1;
+      font-weight: 800;
+    }
+    .sd-key .lbl {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #f1f5f9;
+      text-align: center;
+    }
+    .sd-key.state-live {
+      background: linear-gradient(180deg, #0f261b, #09130d);
+      border-color: var(--green);
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.22);
+    }
+    .sd-key.state-muted {
+      background: linear-gradient(180deg, #2e1115, #14080a);
+      border-color: var(--red);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.28);
+    }
+    .sd-key.state-speaking {
+      background: linear-gradient(180deg, #0d2b35, #071418);
+      border-color: var(--cyan);
+      box-shadow: 0 0 20px rgba(6, 182, 212, 0.35);
+    }
+    .sd-key.state-hand {
+      background: linear-gradient(180deg, #2e220b, #140f05);
+      border-color: var(--amber);
+    }
+    .sd-key.state-armed {
+      background: linear-gradient(180deg, #420c11, #1c0406);
+      border-color: #ff3b3b;
+      box-shadow: 0 0 22px rgba(255, 59, 59, 0.4);
+    }
+    .sd-key.state-onair {
+      background: linear-gradient(180deg, #2b1014, #120709);
+      border-color: var(--red);
+    }
+
+    /* Stream Deck + Touchstrip & Dials */
+    .plus-strip {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #222c3a;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 640px) {
+      .plus-strip { grid-template-columns: 1fr; }
+    }
+    .dial-panel {
+      background: #0a0e14;
+      border: 1px solid #263447;
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .dial-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .meter-track {
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.12s ease, background 0.15s ease;
+    }
+    .dial-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .dial-controls input[type="range"] {
+      flex: 1;
+      accent-color: #22c55e;
+      cursor: pointer;
+    }
+    .dial-btn {
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: #182230;
+      border: 1px solid #334155;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .dial-btn:hover { background: #223044; }
+    .sim-toast {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 13.5px;
+      color: #cbd5e1;
+      min-height: 22px;
+    }
+
+    /* Sections */
+    section { padding: 48px 0; }
+    h2 {
+      font-size: clamp(24px, 3.2vw, 34px);
+      margin: 0 0 12px;
+      letter-spacing: -0.02em;
+    }
+    .section-sub { color: var(--muted); margin: 0 0 28px; max-width: 680px; }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 820px) { .grid-3 { grid-template-columns: 1fr; } }
+    .feature {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .feature h3 { margin: 0 0 8px; font-size: 17px; }
+    .feature p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+    /* Comparison Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      font-size: 14.5px;
+    }
+    th, td {
+      padding: 13px 16px;
+      border-bottom: 1px solid #1e2a39;
+      text-align: left;
+    }
+    th { background: #0f1620; color: #cbd5e1; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+    tr:last-child td { border-bottom: none; }
+    .ok { color: #4ade80; font-weight: 700; }
+    .no { color: #f87171; font-weight: 700; }
+
+    .demo-gif-wrap {
+      text-align: center;
+      margin-top: 24px;
+    }
+    .demo-gif-wrap img {
+      max-width: 100%;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    footer {
+      border-top: 1px solid #1b2533;
+      padding: 30px 0 46px;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>CallDeck</span>
+      </div>
+      <div class="nav-links">
+        <a href="#demo">Interactive Demo</a>
+        <a href="#features">Features</a>
+        <a href="#compare">Compare</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/PRGROW/calldeck" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">v1.1.0 &middot; MIT Open Source &middot; Now with Stream Deck + Rotary Dials</div>
+      <h1>Unbreakable Universal Mic Mute &amp; Meeting Controls for Stream Deck</h1>
+      <p class="lead">
+        Microsoft Teams broke its native Stream Deck API, and paid universal mute tools cost $29&ndash;$49.
+        <strong>CallDeck</strong> syncs directly to your real Windows &amp; macOS hardware audio endpoint &mdash;
+        zero API breakage, zero browser extensions, zero cloud.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/PRGROW/calldeck/releases/latest/download/CallDeck.streamDeckPlugin">
+          Download CallDeck v1.1.0 (Free)
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/PRGROW/calldeck" target="_blank" rel="noopener">
+          View Source on GitHub
+        </a>
+      </div>
+      <div class="meta-strip">
+        <span>Windows 10/11 &amp; macOS 12+</span>
+        <span>&bull;</span>
+        <span>Stream Deck XL, MK.2, +, Neo &amp; Mini</span>
+        <span>&bull;</span>
+        <span>Teams, Zoom, Meet, Discord, Slack &amp; Webex</span>
+      </div>
+    </section>
+
+    <section id="demo" class="sim-section">
+      <div class="sim-card">
+        <div class="sim-toolbar">
+          <div>
+            <strong style="font-size:15px;">Try CallDeck Live</strong>
+            <span style="color:var(--muted);font-size:13px;margin-left:8px;">Click keys, hold Push-to-Talk, or twist the Stream Deck + dials below</span>
+          </div>
+          <div class="app-pills" id="appPills">
+            <button class="app-pill active" data-app="teams" style="--pill-color:#6366f1">Teams</button>
+            <button class="app-pill" data-app="zoom" style="--pill-color:#3b82f6">Zoom</button>
+            <button class="app-pill" data-app="meet" style="--pill-color:#14b8a6">Google Meet</button>
+            <button class="app-pill" data-app="discord" style="--pill-color:#8b5cf6">Discord</button>
+            <button class="app-pill" data-app="slack" style="--pill-color:#ec4899">Slack</button>
+            <button class="app-pill" data-app="webex" style="--pill-color:#10b981">Webex</button>
+          </div>
+        </div>
+
+        <div class="deck-bezel">
+          <div class="key-grid">
+            <button class="sd-key state-live" id="kMic" type="button">
+              <div class="topbar" id="kMicBar"></div>
+              <div class="badge" id="kMicApp">TEAMS</div>
+              <div class="glyph" id="kMicGlyph">&#127908;</div>
+              <div class="lbl" id="kMicLbl">LIVE</div>
+            </button>
+
+            <button class="sd-key" id="kPtt" type="button">
+              <div class="topbar" id="kPttBar" style="background:#64748b"></div>
+              <div class="badge" id="kPttApp">TEAMS</div>
+              <div class="glyph" id="kPttGlyph">&#128266;</div>
+              <div class="lbl" id="kPttLbl">HOLD PTT</div>
+            </button>
+
+            <button class="sd-key" id="kCam" type="button" style="border-color:#3b82f6">
+              <div class="topbar" style="background:#3b82f6"></div>
+              <div class="badge" id="kCamApp">TEAMS</div>
+              <div class="glyph">&#128249;</div>
+              <div class="lbl">CAMERA</div>
+            </button>
+
+            <button class="sd-key" id="kHand" type="button" style="border-color:#fbbf24">
+              <div class="topbar" style="background:#fbbf24"></div>
+              <div class="badge" id="kHandApp">TEAMS</div>
+              <div class="glyph">&#9995;</div>
+              <div class="lbl" id="kHandLbl">RAISE HAND</div>
+            </button>
+
+            <button class="sd-key state-onair" id="kAir" type="button">
+              <div class="topbar" style="background:#ef4444"></div>
+              <div class="badge" style="--k-badge:#ef4444">&#9679; ON AIR</div>
+              <div class="glyph" id="kTimer" style="font-family:Consolas,monospace;font-size:21px;">04:12</div>
+              <div class="lbl" id="kAirSub" style="font-size:11px;color:#86efac;">TEAMS &middot; LIVE</div>
+            </button>
+
+            <button class="sd-key" id="kLeave" type="button" style="border-color:#f43f5e">
+              <div class="topbar" style="background:#f43f5e"></div>
+              <div class="badge" id="kLeaveApp">TEAMS</div>
+              <div class="glyph">&#128222;</div>
+              <div class="lbl" id="kLeaveLbl">LEAVE CALL</div>
+            </button>
+          </div>
+
+          <!-- Stream Deck + Rotary Dials -->
+          <div class="plus-strip">
+            <div class="dial-panel">
+              <div class="dial-top">
+                <span id="dialMicTitle">MIC &middot; TEAMS (Stream Deck + Dial)</span>
+                <span id="dialMicVal" style="color:#86efac">84%</span>
+              </div>
+              <div class="meter-track">
+                <div class="meter-fill" id="dialMicBar" style="width:84%;background:#22c55e"></div>
+              </div>
+              <div class="dial-controls">
+                <input id="dialMicRange" type="range" min="0" max="100" value="84" aria-label="Mic gain" />
+                <button class="dial-btn" id="dialMicBtn" type="button">Push to Mute</button>
+              </div>
+            </div>
+
+            <div class="dial-panel">
+              <div class="dial-top">
+                <span id="dialSpkTitle">CALL AUDIO (Stream Deck + Dial)</span>
+                <span id="dialSpkVal" style="color:#7dd3fc">72%</span>
+              </div>
+              <div class="meter-track">
+                <div class="meter-fill" id="dialSpkBar" style="width:72%;background:#38bdf8"></div>
+              </div>
+              <div class="dial-controls">
+                <input id="dialSpkRange" type="range" min="0" max="100" value="72" aria-label="Speaker volume" style="accent-color:#38bdf8" />
+                <button class="dial-btn" id="dialSpkBtn" type="button">Push to Mute</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sim-toast" id="simToast">Real OS hardware mic is LIVE &mdash; tap Mic Mute, hold Push-to-Talk, or double-tap Leave Call.</div>
+      </div>
+
+      <div class="demo-gif-wrap">
+        <img src="https://raw.githubusercontent.com/PRGROW/calldeck/main/assets/calldeck-demo.gif" alt="CallDeck Stream Deck XL Live Key States Demo" loading="lazy" />
+      </div>
+    </section>
+
+    <section id="features">
+      <h2>Built for Real Remote Work &amp; Daily Calls</h2>
+      <p class="section-sub">Zero fragile third-party APIs, zero npm bloat, and 100% local execution on Stream Deck's built-in Node.js 24 runtime.</p>
+      <div class="grid-3">
+        <div class="feature">
+          <h3>Real OS Hardware Mic Sync</h3>
+          <p>Reads and toggles Windows Core Audio (<code>IAudioEndpointVolume</code>) and macOS CoreAudio directly. Your LED always tells the truth &mdash; even when Teams breaks its API.</p>
+        </div>
+        <div class="feature">
+          <h3>Stream Deck + Rotary Dials</h3>
+          <p>Twist to adjust live OS microphone gain or call headset volume (0&ndash;100%). Press the dial or tap the touchstrip to mute/unmute with live color bars.</p>
+        </div>
+        <div class="feature">
+          <h3>Zero-Extension 6-App Detection</h3>
+          <p>Automatically detects active calls across Teams (ignoring idle <code>Chat |</code> windows), Zoom, Google Meet, Discord, Slack Huddles, and Webex.</p>
+        </div>
+        <div class="feature">
+          <h3>Hold-to-Speak Push-to-Talk</h3>
+          <p>Hold any key (or a Stream Deck Pedal!) to unmute live; release to instantly mute again across every calling app.</p>
+        </div>
+        <div class="feature">
+          <h3>Safe 3-Second Double-Tap Leave</h3>
+          <p>First press arms the key (<code>TAP AGAIN</code> crimson alert for 3s); second press leaves the call &mdash; no more accidental mid-meeting hang-ups.</p>
+        </div>
+        <div class="feature">
+          <h3>5 Stream Deck Models Bundled</h3>
+          <p>Auto-installs dark-glass profiles for Stream Deck XL, MK.2, +, Neo, and Mini on Windows &amp; macOS, plus drag-and-drop actions for Mobile &amp; Pedal.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="compare">
+      <h2>How CallDeck Compares</h2>
+      <p class="section-sub">Everything you need for daily meetings, completely free and MIT-licensed forever.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>CallDeck (Free / MIT)</th>
+            <th>Official Teams Plugin</th>
+            <th>Paid Mute Utilities ($29&ndash;$49)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Works when Teams API breaks</td>
+            <td class="ok">&#10003; Real OS Core Audio</td>
+            <td class="no">&#10007; Breaks on API changes</td>
+            <td class="ok">&#10003; Yes</td>
+          </tr>
+          <tr>
+            <td>Teams + Zoom + Meet + Discord + Slack + Webex</td>
+            <td class="ok">&#10003; All 6 built in</td>
+            <td class="no">&#10007; Teams only</td>
+            <td class="ok">&#10003; Most platforms</td>
+          </tr>
+          <tr>
+            <td>Stream Deck + Rotary Dials (Mic &amp; Audio)</td>
+            <td class="ok">&#10003; Native Encoder + Touchstrip</td>
+            <td class="no">&#10007; No</td>
+            <td>Partial</td>
+          </tr>
+          <tr>
+            <td>Zero cloud / zero accounts / zero telemetry</td>
+            <td class="ok">&#10003; 100% local &amp; auditable</td>
+            <td>Local</td>
+            <td>Closed source</td>
+          </tr>
+          <tr>
+            <td>Price</td>
+            <td class="ok">$0 (MIT Open Source)</td>
+            <td>Free</td>
+            <td class="no">$29&ndash;$49</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="install">
+      <h2>Install in 30 Seconds</h2>
+      <p class="section-sub">No command line, no browser extensions, no API keys required.</p>
+      <div class="grid-3">
+        <div class="feature">
+          <h3>1. Download Plugin</h3>
+          <p>Grab <a href="https://github.com/PRGROW/calldeck/releases/latest/download/CallDeck.streamDeckPlugin">CallDeck.streamDeckPlugin</a> (2.2 MB) from GitHub Releases.</p>
+        </div>
+        <div class="feature">
+          <h3>2. Double-Click to Install</h3>
+          <p>Stream Deck v6.5+ / v7 / v8 installs CallDeck and automatically sets up the dark-glass profile for your connected deck and OS.</p>
+        </div>
+        <div class="feature">
+          <h3>3. Join Any Call</h3>
+          <p>Press Mic Mute, hold Push-to-Talk, or twist your Stream Deck + dials &mdash; your keys sync live to Windows &amp; macOS audio immediately.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>
+        Built &amp; open-sourced under the MIT License by <a href="https://github.com/PRGROW" target="_blank" rel="noopener">PRGROW</a>.
+        Also check out <a href="https://github.com/PRGROW/workspacedeck" target="_blank" rel="noopener">WorkspaceDeck</a> (Auto-Switching Google Workspace Plugin)
+        and <a href="https://prgrow.github.io/streamdeck-google-workspace/" target="_blank" rel="noopener">Google Workspace Profile Pack</a>.
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    const APPS = {
+      teams:   { name: "Microsoft Teams", short: "TEAMS",   color: "#6366f1", cam: "Ctrl+Shift+O", hand: "Ctrl+Shift+K", leave: "Ctrl+Shift+H" },
+      zoom:    { name: "Zoom",            short: "ZOOM",    color: "#3b82f6", cam: "Alt+V",        hand: "Alt+Y",        leave: "Alt+Q" },
+      meet:    { name: "Google Meet",     short: "MEET",    color: "#14b8a6", cam: "Ctrl+E",       hand: "Ctrl+Alt+H",   leave: "Ctrl+W" },
+      discord: { name: "Discord",         short: "DISCORD", color: "#8b5cf6", cam: "Ctrl+Shift+V", hand: "N/A",          leave: "Ctrl+Shift+D" },
+      slack:   { name: "Slack Huddle",    short: "SLACK",   color: "#ec4899", cam: "Ctrl+Shift+V", hand: "N/A",          leave: "Ctrl+Shift+H" },
+      webex:   { name: "Webex",           short: "WEBEX",   color: "#10b981", cam: "Ctrl+Shift+V", hand: "Ctrl+Shift+R", leave: "Ctrl+L" },
+    };
+
+    const st = {
+      app: "teams",
+      micMuted: false,
+      micVol: 84,
+      spkMuted: false,
+      spkVol: 72,
+      ptt: false,
+      hand: false,
+      leaveArmed: false,
+      leaveTimer: null,
+      secs: 252,
+    };
+
+    function fmt(s) {
+      const m = String(Math.floor(s / 60)).padStart(2, "0");
+      const r = String(s % 60).padStart(2, "0");
+      return `${m}:${r}`;
+    }
+
+    function toast(msg) {
+      document.getElementById("simToast").textContent = msg;
+    }
+
+    function render() {
+      const a = APPS[st.app];
+      for (const id of ["kMicApp", "kPttApp", "kCamApp", "kHandApp", "kLeaveApp"]) {
+        const el = document.getElementById(id);
+        el.textContent = a.short;
+        el.style.setProperty("--k-badge", a.color);
+      }
+
+      const kMic = document.getElementById("kMic");
+      kMic.className = "sd-key " + (st.micMuted ? "state-muted" : "state-live");
+      document.getElementById("kMicBar").style.background = st.micMuted ? "#ef4444" : "#22c55e";
+      document.getElementById("kMicLbl").textContent = st.micMuted ? "MUTED" : "LIVE";
+      document.getElementById("kMicLbl").style.color = st.micMuted ? "#fca5a5" : "#86efac";
+
+      const kPtt = document.getElementById("kPtt");
+      kPtt.className = "sd-key " + (st.ptt ? "state-speaking" : "");
+      document.getElementById("kPttBar").style.background = st.ptt ? "#06b6d4" : "#64748b";
+      document.getElementById("kPttLbl").textContent = st.ptt ? "SPEAKING" : "HOLD PTT";
+      document.getElementById("kPttLbl").style.color = st.ptt ? "#67e8f9" : "#f1f5f9";
+
+      const kHand = document.getElementById("kHand");
+      kHand.className = "sd-key " + (st.hand ? "state-hand" : "");
+      document.getElementById("kHandLbl").textContent = st.hand ? "HAND UP" : "RAISE HAND";
+
+      const kLeave = document.getElementById("kLeave");
+      kLeave.className = "sd-key " + (st.leaveArmed ? "state-armed" : "");
+      document.getElementById("kLeaveLbl").textContent = st.leaveArmed ? "TAP AGAIN" : "LEAVE CALL";
+
+      document.getElementById("kTimer").textContent = fmt(st.secs);
+      const sub = document.getElementById("kAirSub");
+      sub.textContent = `${a.short} · ${st.micMuted ? "MUTE" : "LIVE"}`;
+      sub.style.color = st.micMuted ? "#f87171" : "#86efac";
+
+      // Stream Deck + Dials
+      document.getElementById("dialMicTitle").textContent = `${st.micMuted ? "MUTED" : "MIC"} · ${a.short} (Stream Deck + Dial)`;
+      const mv = document.getElementById("dialMicVal");
+      mv.textContent = st.micMuted ? "MUTED" : `${st.micVol}%`;
+      mv.style.color = st.micMuted ? "#f87171" : "#86efac";
+      const mb = document.getElementById("dialMicBar");
+      mb.style.width = (st.micMuted ? 0 : st.micVol) + "%";
+      mb.style.background = st.micMuted ? "#ef4444" : "#22c55e";
+
+      document.getElementById("dialSpkTitle").textContent = st.spkMuted ? "AUDIO MUTED (Stream Deck + Dial)" : "CALL AUDIO (Stream Deck + Dial)";
+      const sv = document.getElementById("dialSpkVal");
+      sv.textContent = st.spkMuted ? "MUTED" : `${st.spkVol}%`;
+      sv.style.color = st.spkMuted ? "#fbbf24" : "#7dd3fc";
+      const sb = document.getElementById("dialSpkBar");
+      sb.style.width = (st.spkMuted ? 0 : st.spkVol) + "%";
+      sb.style.background = st.spkMuted ? "#f59e0b" : "#38bdf8";
+    }
+
+    document.querySelectorAll(".app-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".app-pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        st.app = btn.dataset.app;
+        toast(`Switched simulated active meeting to ${APPS[st.app].name}.`);
+        render();
+      });
+    });
+
+    document.getElementById("kMic").addEventListener("click", () => {
+      st.micMuted = !st.micMuted;
+      toast(st.micMuted ? "OS hardware mic MUTED — instant RED LED synced across all keys & dials." : "OS hardware mic LIVE — GREEN LED active.");
+      render();
+    });
+
+    const startPtt = () => { st.ptt = true; st.micMuted = false; toast("Push-to-Talk HELD — hardware mic unmuted live!"); render(); };
+    const endPtt = () => { if (!st.ptt) return; st.ptt = false; st.micMuted = true; toast("Push-to-Talk released — hardware mic instantly re-muted."); render(); };
+    const pttEl = document.getElementById("kPtt");
+    pttEl.addEventListener("mousedown", startPtt);
+    pttEl.addEventListener("touchstart", (e) => { e.preventDefault(); startPtt(); });
+    window.addEventListener("mouseup", endPtt);
+    window.addEventListener("touchend", endPtt);
+
+    document.getElementById("kCam").addEventListener("click", () => {
+      const a = APPS[st.app];
+      toast(`Dispatched ${a.name} Camera toggle (${a.cam}).`);
+    });
+
+    document.getElementById("kHand").addEventListener("click", () => {
+      const a = APPS[st.app];
+      st.hand = !st.hand;
+      toast(st.hand ? `Raised hand in ${a.name} (${a.hand}).` : `Lowered hand in ${a.name}.`);
+      render();
+    });
+
+    document.getElementById("kLeave").addEventListener("click", () => {
+      const a = APPS[st.app];
+      if (!st.leaveArmed) {
+        st.leaveArmed = true;
+        toast("Safe Leave ARMED — tap again within 3 seconds to leave the call.");
+        st.leaveTimer = setTimeout(() => { st.leaveArmed = false; toast("Safe Leave guard reset."); render(); }, 3000);
+      } else {
+        clearTimeout(st.leaveTimer);
+        st.leaveArmed = false;
+        st.secs = 0;
+        toast(`Confirmed! Sent Leave Call (${a.leave}) to ${a.name} and reset timer.`);
+      }
+      render();
+    });
+
+    document.getElementById("dialMicRange").addEventListener("input", (e) => {
+      st.micVol = Number(e.target.value);
+      toast(`OS Microphone Gain set to ${st.micVol}%.`);
+      render();
+    });
+    document.getElementById("dialMicBtn").addEventListener("click", () => {
+      st.micMuted = !st.micMuted;
+      toast(st.micMuted ? "Dial pressed — OS Mic MUTED." : "Dial pressed — OS Mic LIVE.");
+      render();
+    });
+    document.getElementById("dialSpkRange").addEventListener("input", (e) => {
+      st.spkVol = Number(e.target.value);
+      toast(`OS Call Speaker Volume set to ${st.spkVol}%.`);
+      render();
+    });
+    document.getElementById("dialSpkBtn").addEventListener("click", () => {
+      st.spkMuted = !st.spkMuted;
+      toast(st.spkMuted ? "Dial pressed — Call Audio MUTED." : "Dial pressed — Call Audio UNMUTED.");
+      render();
+    });
+
+    setInterval(() => { st.secs += 1; render(); }, 1000);
+    render();
+  </script>
+</body>
+</html>
