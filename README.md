@@ -10,6 +10,8 @@
 
 **CallDeck** is a **100% free, MIT open-source, zero-cloud `.streamDeckPlugin`** that gives you bulletproof universal meeting controls across **all 6 platforms** with real OS-level microphone mute LED sync, Push-to-Talk, Camera, Raise Hand, Double-Tap Guarded Leave Call, and a live **ON AIR** call duration timer.
 
+![CallDeck Live Key States Demo](assets/calldeck-demo.gif)
+
 ---
 
 ## Why CallDeck Never Breaks
