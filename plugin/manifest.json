@@ -9,7 +9,7 @@
   "Icon": "imgs/plugin-icon",
   "Category": "CallDeck",
   "CategoryIcon": "imgs/category",
-  "SDKVersion": 2,
+  "SDKVersion": 3,
   "Software": {
     "MinimumVersion": "7.1"
   },
@@ -20,7 +20,7 @@
     },
     {
       "Platform": "mac",
-      "MinimumVersion": "12"
+      "MinimumVersion": "13"
     }
   ],
   "Nodejs": {
