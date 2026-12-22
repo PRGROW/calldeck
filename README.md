@@ -99,6 +99,16 @@ node --test tests/detector.test.mjs
 
 ---
 
+## More Local-First Tools from PRGROW
+
+Love CallDeck's zero-cloud, dark-glass approach? Explore the rest of the [PRGROW Software Suite](https://prgrow.github.io/prgrow-marketplace-docs/) on [github.com/PRGROW](https://github.com/PRGROW):
+
+- **No Stream Deck on your laptop?** Check out **[CallGuard for Windows 11](https://prgrow.github.io/prgrow-marketplace-docs/callguard/)** — standalone OS hardware mic mute, Push-to-Talk & floating ON AIR pill (7-day free trial on Microsoft Store).
+- **Windows 11 Desktop Utilities (100% Offline):** **[ClipVault](https://prgrow.github.io/prgrow-marketplace-docs/clipvault/)** (persistent searchable clipboard & snippets) · **[SnapDesk](https://prgrow.github.io/prgrow-marketplace-docs/snapdesk/)** (multi-monitor window layouts) · **[MixTray](https://prgrow.github.io/prgrow-marketplace-docs/mixtray/)** (tray per-app audio mixer) · **[VitalsBar](https://prgrow.github.io/prgrow-marketplace-docs/vitalsbar/)** · **[DeskSwitch](https://prgrow.github.io/prgrow-marketplace-docs/deskswitch/)**.
+- **More Stream Deck Plugins:** **[WorkspaceDeck](https://github.com/PRGROW/workspacedeck)** (Free, auto-switching Google Workspace) · **[OfficeDeck Pro](https://prgrow.github.io/prgrow-marketplace-docs/officedeck-pro/)** · **[MixDeck Pro](https://prgrow.github.io/prgrow-marketplace-docs/mixdeck-pro/)** · **[DeskSwitch Pro](https://prgrow.github.io/prgrow-marketplace-docs/deskswitch-pro/)** · **[VitalsDeck Pro](https://prgrow.github.io/prgrow-marketplace-docs/vitalsdeck-pro/)**.
+
+---
+
 ## License
 
 MIT License — free for personal and commercial use. See [LICENSE](LICENSE).
