@@ -59,6 +59,11 @@
       color: #fca5a5;
       border-color: #ef444477;
     }
+    .pill.partial {
+      background: #332308;
+      color: #fde68a;
+      border-color: #f59e0b88;
+    }
     .pill.idle {
       background: #1f2630;
       color: #94a3b8;
@@ -109,6 +114,7 @@
       padding: 4px 6px;
       font-size: 12px;
       min-width: 155px;
+      max-width: 195px;
     }
     .btn-row {
       display: grid;
@@ -154,6 +160,7 @@
       <span id="micBadge" class="pill">MIC LIVE (100%)</span>
       <span id="callBadge" class="pill idle">STANDBY</span>
     </div>
+    <div id="micTargetInfo" class="window-title" style="margin-bottom:5px;" title="">Controlling: All Active Mics</div>
     <div id="meetingTitle" class="window-title" title="">No active meeting detected</div>
     <div class="btn-row">
       <button id="testMicBtn" class="btn secondary" type="button">Test Mic Mute</button>
@@ -163,6 +170,15 @@
 
   <div class="card">
     <div class="card-title">Meeting Control Settings</div>
+    <div class="field" id="micTargetRow">
+      <span>Microphone Target</span>
+      <select id="micTarget">
+        <option value="all">All Active Mics (Recommended)</option>
+        <option value="default_comm">Default Communications Mic</option>
+        <option value="default_console">Default System Mic</option>
+        <optgroup id="specificMicsGroup" label="Specific Microphone"></optgroup>
+      </select>
+    </div>
     <div class="field">
       <span>Mic Mute Mode</span>
       <select id="muteMode">
@@ -182,6 +198,12 @@
         <option value="slack">Slack Huddle</option>
         <option value="webex">Cisco Webex</option>
       </select>
+    </div>
+    <div class="field">
+      <label class="check">
+        <input id="restoreFocus" type="checkbox" checked />
+        <span>Return focus to previous window after shortcuts</span>
+      </label>
     </div>
     <div class="field">
       <label class="check">
@@ -213,7 +235,7 @@
       <span class="hint">Detecting connected Stream Decks...</span>
     </div>
     <button id="installBtn" class="btn" type="button">Install / Open CallDeck Profile</button>
-    <p class="hint">100% local &mdash; real OS audio mute works even when Teams/Zoom APIs break.</p>
+    <p class="hint">Hardware mic mute &amp; PTT work in the background with zero focus needed. Camera/Hand/Leave briefly focus your meeting and restore your previous window.</p>
   </div>
 
   <script src="pi.js"></script>

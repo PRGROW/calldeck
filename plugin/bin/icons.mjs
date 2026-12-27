@@ -41,22 +41,33 @@ function appBadgeSvg(appId, y = 22) {
   <text x="72" y="${y + 14}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" letter-spacing="0.9" fill="${color}">${escXml(label)}</text>`;
 }
 
-/** 1. Universal Mic Mute Toggle — bright RED when muted, vibrant GREEN when live */
-export function renderMicKey({ muted, activeApp, available = true }) {
+/** 1. Universal Mic Mute Toggle — bright RED when ALL targeted mics muted, AMBER if partial, GREEN when live */
+export function renderMicKey({
+  muted,
+  activeApp,
+  available = true,
+  partial = false,
+  liveCount = 0,
+  totalCount = 0,
+  missingTarget = false,
+}) {
   if (!available) {
     return frameSvg({
       accent: "#64748b",
       body: `
         ${appBadgeSvg(activeApp, 22)}
         <text x="72" y="84" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="800" fill="#cbd5e1">NO MIC</text>
-        <text x="72" y="122" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#64748b">Check Audio</text>`,
+        <text x="72" y="122" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8">${missingTarget ? "Mic Offline" : "Check Audio"}</text>`,
     });
   }
 
-  const accent = muted ? "#ef4444" : "#22c55e";
-  const bgTop = muted ? "#2c1115" : "#0f2419";
-  const bgBot = muted ? "#14080a" : "#09120d";
-  const stateLabel = muted ? "MUTED" : "LIVE";
+  const isPartial = !muted && partial && totalCount > 1 && liveCount > 0 && liveCount < totalCount;
+  const accent = muted ? "#ef4444" : (isPartial ? "#f59e0b" : "#22c55e");
+  const bgTop = muted ? "#2c1115" : (isPartial ? "#2e2109" : "#0f2419");
+  const bgBot = muted ? "#14080a" : (isPartial ? "#161004" : "#09120d");
+  const stateLabel = muted ? "MUTED" : (isPartial ? `${liveCount}/${totalCount} LIVE` : "LIVE");
+  const labelColor = muted ? "#fca5a5" : (isPartial ? "#fde68a" : "#86efac");
+  const labelSize = isPartial ? 15 : 17;
 
   const micGlyph = `
     <rect x="61" y="48" width="22" height="34" rx="11" fill="${muted ? "none" : accent}" fill-opacity="${muted ? "0" : "0.22"}" stroke="${accent}" stroke-width="3.5"/>
@@ -73,7 +84,7 @@ export function renderMicKey({ muted, activeApp, available = true }) {
     body: `
       ${appBadgeSvg(activeApp, 21)}
       ${micGlyph}
-      <text x="72" y="124" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="900" letter-spacing="1.2" fill="${muted ? "#fca5a5" : "#86efac"}">${stateLabel}</text>`,
+      <text x="72" y="124" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="${labelSize}" font-weight="900" letter-spacing="1.0" fill="${labelColor}">${stateLabel}</text>`,
   });
 }
 

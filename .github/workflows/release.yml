@@ -60,11 +60,18 @@ jobs:
 
           Double-click **`CallDeck.streamDeckPlugin`** below to install into Elgato Stream Deck (v6.5+ / v7 / v8 on **Windows** and **macOS**).
 
-          ### Highlights
-          - **Real OS Hardware Mic Mute Sync (Zero API Breakage):** Reads and toggles your actual Windows Core Audio / macOS CoreAudio default microphone mute state — glowing bright **RED (`MUTED`)** or **GREEN (`LIVE`)** even when Microsoft Teams breaks its API or your call window is minimized.
-          - **Stream Deck + Rotary Dials & Touchstrip (`v1.1.0`):** Dedicated **Mic Gain & Mute Dial** and **Call Audio Volume Dial** — twist to adjust live OS mic gain or speaker volume (`0–100%`), press dial or tap touchstrip to mute/unmute with live color meters!
-          - **Works Across 6 Meeting Platforms:** Automatic detection and shortcut routing for **Microsoft Teams, Zoom, Google Meet, Discord, Slack Huddles, and Webex** — zero browser extensions, zero cloud, zero login.
-          - **8 Live Dark-Glass Actions:** Universal Mic Mute, Hold-to-Speak Push-to-Talk, Universal Camera, Universal Raise Hand, Safe Double-Tap Leave Call (3s guard), Live **ON AIR** Call Timer, plus 2 Stream Deck + Rotary Dials.
+          ### What's New in v1.2.0
+          - **Multi-Mic Windows Core Audio Fix (Webex / Headset / USB Mic Setups):** CallDeck now enumerates **all active Windows microphones** (`IMMDeviceEnumerator.EnumAudioEndpoints`) instead of muting only Windows' single *Default Communications* device.
+            - **All Active Mics (New Default):** Mutes/unmutes every active mic together so Webex, Teams, Zoom, or Discord can never stay hot on a secondary headset/USB/webcam mic.
+            - **Specific Microphone Picker:** Choose any individual microphone by friendly name (or *Default Communications* / *Default System*) right in the Property Inspector.
+            - **Zero False-Muted Guarantee:** The key only turns red **`MUTED`** when *every* targeted mic confirms muted — if one is still live it shows an amber **`1/2 LIVE`** warning (and tapping once mutes all of them). If a picked USB mic is unplugged, it shows **`Mic Offline`** instead of silently muting the wrong device.
+          - **Focus-Safe Background Shortcuts (`AttachThreadInput` + `SendInput` + Focus Restore):** Camera, Raise Hand, and Leave Call now use Win32 `AttachThreadInput` + hardware-scan-code `SendInput`, verify the meeting process actually took foreground before firing (preventing accidental `Ctrl+W`/`Ctrl+L` in unrelated windows), and **automatically pop focus back to your previous window** afterward.
+          - **Improved Webex Detection:** Better handling of classic `atmgr` meeting windows, multi-window Webex desktop calls, and browser Webex tabs (`web.webex.com`).
+
+          ### Core Highlights
+          - **Real OS Hardware Mic Mute Sync (Zero API Breakage):** Works even when Microsoft Teams breaks its API or your call window is minimized/buried behind other apps.
+          - **Stream Deck + Rotary Dials & Touchstrip:** Dedicated **Mic Gain & Mute Dial** and **Call Audio Volume Dial** (`0–100%`) with live color meters.
+          - **Works Across 6 Meeting Platforms:** Automatic detection and routing for **Microsoft Teams, Zoom, Google Meet, Discord, Slack Huddles, and Webex** — zero browser extensions, zero cloud, zero login.
           - **All 5 Stream Deck Models Included:** Bundled Windows & macOS profiles for **XL, MK.2, +, Neo, and Mini**.
           '@ -replace '__TAG__', $tag
 

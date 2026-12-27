@@ -16,9 +16,11 @@
 
 ## Why CallDeck Never Breaks
 
-- **Real OS Hardware Mic Mute Sync (Zero API Breakage):** Instead of relying on fragile app APIs that break on every Microsoft Teams update, CallDeck reads and toggles your **real OS default microphone mute state** directly via **Windows Core Audio (`IAudioEndpointVolume`)** or **macOS CoreAudio**.
-  - Key glows **BRIGHT RED (`MUTED`)** when muted and **EMERALD GREEN (`LIVE`)** when unmuted — always 100% truthful, even when your call window is minimized or in the background!
+- **Real Multi-Mic OS Hardware Mute Sync (Zero API Breakage, Zero Hot-Mic Leaks):** Instead of relying on fragile app APIs that break on every Microsoft Teams update — or muting only a single Windows default device while Webex/Zoom uses a different USB or headset mic — CallDeck enumerates **every active Windows Core Audio capture endpoint** (`IMMDeviceEnumerator.EnumAudioEndpoints` + `IAudioEndpointVolume`) or macOS CoreAudio input.
+  - **All Active Mics (Default) or Specific Mic Picker:** Mute **all active microphones at once** (so Webex, Teams, Zoom, or Discord can never transmit on a secondary mic), or pick a **specific microphone by name** in the Property Inspector.
+  - **Strict Truth LED:** Key glows **BRIGHT RED (`MUTED`)** *only* when every targeted microphone confirms muted, **AMBER (`1/2 LIVE`)** if any mic is still hot, and **EMERALD GREEN (`LIVE`)** when open — working completely in the background with zero window focus needed!
   - Prefer in-app mute or hybrid mute? Switch seamlessly between **OS Hardware Mic**, **Hybrid (OS Mic + App Shortcut)**, and **App Shortcut Only** right in the Property Inspector.
+- **Focus-Safe Background Shortcuts (Camera / Raise Hand / Leave):** Uses Win32 `AttachThreadInput` + `SendInput` to reliably target background meeting windows (with a same-process focus guard so shortcuts never accidentally fire into an unrelated app), then automatically **restores focus to your previous window** so you stay in your workflow.
 - **Works Automatically Across 6 Platforms (Zero Browser Extensions):**
   - **Microsoft Teams** *(distinguishes active meeting windows from idle `Chat | ...` views!)*
   - **Zoom**
@@ -30,7 +32,7 @@
 - **Safe Double-Tap Leave Call:** First tap arms the key (`TAP AGAIN` crimson alert for 3 seconds); second tap leaves the meeting — no more accidental mid-call hang-ups!
 - **Live ON AIR Status & Call Timer:** Automatically lights up **ON AIR** with a ticking `MM:SS` duration counter whenever a live meeting is detected.
 - **Optional Auto-Switch on Live Call:** Enable one checkbox in settings to automatically flip your Stream Deck to **CallDeck** when you join a call and return to your previous profile when the call ends.
-- **Zero npm Dependencies & 100% Local:** Runs on Stream Deck's built-in **Node.js 24** runtime + a tiny ~13 KB native Windows Core Audio helper (`call-bridge.exe`). Zero telemetry, zero accounts, zero API keys.
+- **Zero npm Dependencies & 100% Local:** Runs on Stream Deck's built-in **Node.js 24** runtime + a tiny ~24 KB native Windows Core Audio helper (`call-bridge.exe`). Zero telemetry, zero accounts, zero API keys.
 
 ---
 

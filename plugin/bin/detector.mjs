@@ -224,13 +224,34 @@ export function classifyWindow(win) {
     }
   }
 
-  // 4. Webex
-  if (proc === "ciscocollabhost" || proc === "webex" || proc === "atmgr" || proc === "webexmta") {
-    const activeCall = /meeting|call|webex meeting/i.test(title);
+  // 4. Webex (desktop app, classic atmgr meeting window, or browser Webex tab)
+  if (
+    proc === "ciscocollabhost" ||
+    proc === "webex" ||
+    proc === "atmgr" ||
+    proc === "webexmta" ||
+    proc === "ptoneclk" ||
+    proc === "webexhost"
+  ) {
+    const isClassicMeeting = proc === "atmgr";
+    const explicitCall = /meeting|call|webex meeting|personal room|sharing|in a call/i.test(title);
+    const isPlainHome = /^webex(?:\s*[-–—]\s*sign\s*in)?$/i.test(title);
+    const activeCall = isClassicMeeting || explicitCall;
     return {
       app: "webex",
       inCall: activeCall,
-      priority: activeCall ? 92 : 25,
+      priority: isClassicMeeting ? 94 : (activeCall ? 92 : (isPlainHome ? 25 : 45)),
+      hwnd: win.hwnd || 0,
+      process: proc,
+      title,
+    };
+  }
+  if (isBrowser && (/(?:^|[\s\-–—·|])webex(?:$|[\s\-–—·|])/i.test(title) || /web\.webex\.com/i.test(title))) {
+    const activeCall = /meeting|in a call|personal room/i.test(title);
+    return {
+      app: "webex",
+      inCall: activeCall,
+      priority: activeCall ? 88 : 24,
       hwnd: win.hwnd || 0,
       process: proc,
       title,

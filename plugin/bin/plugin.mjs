@@ -40,7 +40,9 @@ const DEVICE_TYPE_MAP = {
 
 const DEFAULT_GLOBAL_SETTINGS = {
   mute_mode: "hardware",       // "hardware" | "hybrid" | "app"
+  mic_target: "all",           // "all" | "default_comm" | "default_console" | "<windows_device_id>"
   preferred_app: "auto",       // "auto" | "teams" | "zoom" | "meet" | "discord" | "slack" | "webex"
+  restore_focus: true,         // Restore previous foreground window after Camera/Hand/Leave shortcut
   double_tap_leave: true,
   auto_switch_on_call: false,
   return_on_end: true,
@@ -83,6 +85,11 @@ let bridgeProc = null;
 let micAvailable = true;
 let micMuted = false;
 let micVolume = 100;
+let micCount = 1;
+let micMutedCount = 0;
+let micTargetMissing = false;
+let micActiveName = "";
+let micDevices = [];
 let lastMacVolume = 75;
 let spkAvailable = true;
 let spkMuted = false;
@@ -146,6 +153,11 @@ function pushPiStatus() {
       micAvailable,
       micMuted,
       micVolume,
+      micCount,
+      micMutedCount,
+      micTargetMissing,
+      micActiveName,
+      mics: micDevices,
       activeApp: appId,
       activeAppName: appId && CALL_APPS[appId] ? CALL_APPS[appId].name : "No Meeting Detected",
       inCall: !!(activeMeeting && activeMeeting.inCall),
@@ -165,9 +177,20 @@ function refreshAllKeys() {
   for (const [context, meta] of activeKeys.entries()) {
     let img = null;
     switch (meta.action) {
-      case "io.github.prgrow.calldeck.mic-toggle":
-        img = renderMicKey({ muted: micMuted, activeApp: appId, available: micAvailable });
+      case "io.github.prgrow.calldeck.mic-toggle": {
+        const liveCount = Math.max(0, micCount - micMutedCount);
+        const partial = !micMuted && micCount > 1 && micMutedCount > 0 && liveCount > 0;
+        img = renderMicKey({
+          muted: micMuted,
+          activeApp: appId,
+          available: micAvailable,
+          partial,
+          liveCount,
+          totalCount: micCount,
+          missingTarget: micTargetMissing,
+        });
         break;
+      }
       case "io.github.prgrow.calldeck.ptt":
         img = renderPttKey({ speaking: pttSpeaking, activeApp: appId });
         break;
@@ -185,22 +208,24 @@ function refreshAllKeys() {
         break;
       case "io.github.prgrow.calldeck.mic-dial": {
         const appLabel = appId && CALL_APPS[appId] ? CALL_APPS[appId].short : "OS MIC";
+        const liveCount = Math.max(0, micCount - micMutedCount);
+        const partial = !micMuted && micCount > 1 && micMutedCount > 0 && liveCount > 0;
         send({
           event: "setFeedback",
           context,
           payload: {
             title: {
-              value: micMuted ? `MUTED · ${appLabel}` : `MIC · ${appLabel}`,
-              color: micMuted ? "#fca5a5" : "#e2e8f0",
+              value: micMuted ? `MUTED · ${appLabel}` : (partial ? `PARTIAL · ${appLabel}` : `MIC · ${appLabel}`),
+              color: micMuted ? "#fca5a5" : (partial ? "#fde68a" : "#e2e8f0"),
             },
             value: {
-              value: !micAvailable ? "N/A" : (micMuted ? "MUTED" : `${micVolume}%`),
-              color: micMuted ? "#f87171" : "#86efac",
+              value: !micAvailable ? "N/A" : (micMuted ? "MUTED" : (partial ? `${liveCount}/${micCount} LIVE` : `${micVolume}%`)),
+              color: micMuted ? "#f87171" : (partial ? "#fbbf24" : "#86efac"),
             },
             icon: renderDialMicIcon({ muted: micMuted || !micAvailable }),
             indicator: {
               value: micMuted || !micAvailable ? 0 : micVolume,
-              bar_fill_c: micMuted ? "#ef4444" : "#22c55e",
+              bar_fill_c: micMuted ? "#ef4444" : (partial ? "#f59e0b" : "#22c55e"),
             },
           },
         });
@@ -337,6 +362,12 @@ function sendSpeakerCommand(mode, deltaPct = 0) {
   else if (mode === "delta" && deltaPct) writeBridge(`SPK_VOL_DELTA ${deltaPct}`);
 }
 
+function syncBridgeMicTarget() {
+  if (IS_MAC) return;
+  const target = (globalSettings.mic_target || "all").trim() || "all";
+  writeBridge(`SET_MIC_TARGET ${target}`);
+}
+
 function dispatchAppAction(actionName) {
   const appId = resolvedAppId();
   if (!appId) {
@@ -355,8 +386,9 @@ function dispatchAppAction(actionName) {
   }
 
   const hwnd = activeMeeting && activeMeeting.app === appId ? (activeMeeting.hwnd || 0) : 0;
-  writeBridge(`SEND_KEY ${hwnd} ${combo}`);
-  log(`Dispatched ${appId}.${actionName} (${combo}) to hwnd=${hwnd}`);
+  const restore = globalSettings.restore_focus !== false ? 1 : 0;
+  writeBridge(`SEND_KEY ${hwnd} ${restore} ${combo}`);
+  log(`Dispatched ${appId}.${actionName} (${combo}) to hwnd=${hwnd} (restore=${restore})`);
 }
 
 function sendMacShortcut(appId, combo) {
@@ -399,6 +431,11 @@ function onBridgeSnapshot(snap) {
     micVolume = snap.micVolume;
     if (IS_MAC && snap.micVolume > 0) lastMacVolume = snap.micVolume;
   }
+  if (typeof snap.micCount === "number") micCount = snap.micCount;
+  if (typeof snap.micMutedCount === "number") micMutedCount = snap.micMutedCount;
+  if (typeof snap.micTargetMissing === "boolean") micTargetMissing = snap.micTargetMissing;
+  if (typeof snap.micActiveName === "string") micActiveName = snap.micActiveName;
+  if (Array.isArray(snap.mics)) micDevices = snap.mics;
   if (typeof snap.spkAvailable === "boolean") spkAvailable = snap.spkAvailable;
   if (typeof snap.spkMuted === "boolean") spkMuted = snap.spkMuted;
   if (typeof snap.spkVolume === "number") spkVolume = snap.spkVolume;
@@ -443,6 +480,7 @@ function startWindowsBridge() {
     return;
   }
   bridgeProc = spawn(exePath, [], { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+  syncBridgeMicTarget();
   let buf = "";
   bridgeProc.stdout.setEncoding("utf8");
   bridgeProc.stdout.on("data", (chunk) => {
@@ -541,6 +579,7 @@ function handleMessage(msg) {
       globalSettings = { ...DEFAULT_GLOBAL_SETTINGS, ...incoming };
       const firstLoad = !globalSettingsLoaded;
       globalSettingsLoaded = true;
+      syncBridgeMicTarget();
       refreshAllKeys();
       if (firstLoad) {
         const installed = new Set(globalSettings.installed_decks || []);

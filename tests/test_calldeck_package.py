@@ -2,7 +2,9 @@
 
 from io import BytesIO
 import json
+import os
 from pathlib import Path
+import subprocess
 import unittest
 import zipfile
 from PIL import Image
@@ -32,7 +34,7 @@ class TestCallDeckPackage(unittest.TestCase):
     def test_manifest_and_core_files(self):
         m = self.manifest
         self.assertEqual(m["UUID"], PLUGIN_UUID)
-        self.assertEqual(m["Version"], "1.1.2.0")
+        self.assertEqual(m["Version"], "1.2.0.0")
         self.assertEqual(m["SDKVersion"], 3)
         self.assertEqual(m["Nodejs"]["Version"], "24")
         self.assertEqual(m["CodePath"], "bin/plugin.mjs")
@@ -58,6 +60,58 @@ class TestCallDeckPackage(unittest.TestCase):
         exe_bytes = self.zf.read(f"{PREFIX}bin/call-bridge.exe")
         self.assertGreater(len(exe_bytes), 2048)
         self.assertEqual(exe_bytes[:2], b"MZ")
+
+        pi_html = self.zf.read(f"{PREFIX}ui/pi.html").decode("utf-8")
+        self.assertIn('id="micTarget"', pi_html)
+        self.assertIn('id="restoreFocus"', pi_html)
+
+    def test_windows_bridge_multi_mic_and_missing_target_safety(self):
+        if os.name != "nt":
+            self.skipTest("Windows-only CallBridge runtime check")
+        bridge = ROOT / "plugin" / "bin" / "call-bridge.exe"
+        self.assertTrue(bridge.exists())
+
+        # Default "all" target returns valid schema with enumerated mics list
+        res = subprocess.run([str(bridge), "--once"], capture_output=True, text=True, timeout=10, check=True)
+        snap = json.loads(res.stdout.strip().splitlines()[-1])
+        self.assertEqual(snap["micTarget"], "all")
+        self.assertIsInstance(snap["mics"], list)
+        self.assertIn("micCount", snap)
+        self.assertIn("micMutedCount", snap)
+        self.assertIn("micActiveName", snap)
+        self.assertFalse(snap["micTargetMissing"])
+        # Strict truth invariant: micMuted can ONLY be True when every targeted mic is muted
+        if snap["micCount"] == 0:
+            self.assertFalse(snap["micMuted"])
+        else:
+            self.assertEqual(snap["micMuted"], snap["micMutedCount"] == snap["micCount"])
+
+        # Nonexistent specific mic ID must NEVER silently fall back or falsely report MUTED
+        res_missing = subprocess.run(
+            [str(bridge), "--once", "--target", "{0.0.1.00000000}.{00000000-0000-0000-0000-000000000000}"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+        )
+        snap_missing = json.loads(res_missing.stdout.strip().splitlines()[-1])
+        self.assertFalse(snap_missing["micAvailable"])
+        self.assertFalse(snap_missing["micMuted"])
+        self.assertTrue(snap_missing["micTargetMissing"])
+        self.assertEqual(snap_missing["micCount"], 0)
+
+        # Legacy preset targets must still work cleanly
+        for preset in ("default_comm", "default_console"):
+            res_p = subprocess.run(
+                [str(bridge), "--once", "--target", preset],
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=True,
+            )
+            snap_p = json.loads(res_p.stdout.strip().splitlines()[-1])
+            self.assertEqual(snap_p["micTarget"], preset)
+            self.assertFalse(snap_p["micTargetMissing"])
 
     def test_all_manifest_icons_exist_1x_and_2x(self):
         m = self.manifest

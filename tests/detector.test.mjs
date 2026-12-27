@@ -56,10 +56,26 @@ test("classifyWindow detects active calls vs idle views across all 6 meeting pla
   assert.equal(discord.app, "discord");
   assert.equal(discord.inCall, true);
 
-  // Webex
+  // Webex desktop, classic atmgr, multi-window, and browser tab
   const webex = classifyWindow({ hwnd: 601, process: "CiscoCollabHost", title: "Q4 Planning - Webex Meeting" });
   assert.equal(webex.app, "webex");
   assert.equal(webex.inCall, true);
+
+  const webexClassic = classifyWindow({ hwnd: 602, process: "atmgr", title: "Daily Standup" });
+  assert.equal(webexClassic.app, "webex");
+  assert.equal(webexClassic.inCall, true);
+
+  const webexBrowser = classifyWindow({ hwnd: 603, process: "chrome", title: "Webex Meeting - web.webex.com - Google Chrome" });
+  assert.equal(webexBrowser.app, "webex");
+  assert.equal(webexBrowser.inCall, true);
+
+  // Separate Webex meeting window without literal word "meeting" beats plain "Webex" home window
+  const bestWebex = selectActiveMeeting([
+    { hwnd: 610, process: "CiscoCollabHost", title: "Webex", foreground: false },
+    { hwnd: 611, process: "CiscoCollabHost", title: "Daily Standup", foreground: false },
+  ]);
+  assert.equal(bestWebex.app, "webex");
+  assert.equal(bestWebex.hwnd, 611);
 });
 
 test("selectActiveMeeting prioritizes active live call over background idle chat", () => {
@@ -86,7 +102,9 @@ test("SVG renderers generate valid crisp dark-glass icons for every action state
   const checks = [
     [renderMicKey({ muted: true, activeApp: "teams", available: true }), ["MUTED", "TEAMS"]],
     [renderMicKey({ muted: false, activeApp: "zoom", available: true }), ["LIVE", "ZOOM"]],
-    [renderMicKey({ muted: false, activeApp: null, available: false }), ["NO MIC", "OS MIC"]],
+    [renderMicKey({ muted: false, activeApp: "webex", available: true, partial: true, liveCount: 1, totalCount: 2 }), ["1/2 LIVE", "WEBEX", "#f59e0b"]],
+    [renderMicKey({ muted: false, activeApp: null, available: false }), ["NO MIC", "Check Audio", "OS MIC"]],
+    [renderMicKey({ muted: false, activeApp: "webex", available: false, missingTarget: true }), ["NO MIC", "Mic Offline", "WEBEX"]],
     [renderPttKey({ speaking: true, activeApp: "discord" }), ["SPEAKING", "DISCORD"]],
     [renderPttKey({ speaking: false, activeApp: null }), ["HOLD PTT", "OS MIC"]],
     [renderCameraKey({ activeApp: "meet", flash: true }), ["CAMERA", "MEET"]],

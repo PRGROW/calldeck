@@ -6,7 +6,9 @@ let actionUUID = null;
 
 let globalSettings = {
   mute_mode: "hardware",
+  mic_target: "all",
   preferred_app: "auto",
+  restore_focus: true,
   double_tap_leave: true,
   auto_switch_on_call: false,
   return_on_end: true,
@@ -15,6 +17,8 @@ let globalSettings = {
   installed_decks: [],
 };
 let connectedDevices = [];
+let knownMics = [];
+let lastMicsSig = "";
 
 const DEVICE_LABELS = {
   0: "Stream Deck MK.2 / Classic",
@@ -38,9 +42,44 @@ function saveGlobal() {
   });
 }
 
+function renderMicTargetOptions() {
+  const sel = document.getElementById("micTarget");
+  const grp = document.getElementById("specificMicsGroup");
+  if (!sel || !grp) return;
+
+  const target = globalSettings.mic_target || "all";
+  const sig = knownMics.map((m) => `${m.id}|${m.name}|${m.isDefault ? 1 : 0}|${m.isComm ? 1 : 0}`).join(";;") + "::" + target;
+  if (sig !== lastMicsSig) {
+    lastMicsSig = sig;
+    grp.innerHTML = "";
+    const seenIds = new Set();
+    for (const m of knownMics) {
+      seenIds.add(m.id);
+      const opt = document.createElement("option");
+      opt.value = m.id;
+      const tags = [];
+      if (m.isComm) tags.push("Comm");
+      else if (m.isDefault) tags.push("Default");
+      opt.textContent = tags.length > 0 ? `${m.name} [${tags.join("/")}]` : m.name;
+      grp.appendChild(opt);
+    }
+    const isPreset = target === "all" || target === "default_comm" || target === "default_console";
+    if (!isPreset && !seenIds.has(target)) {
+      const opt = document.createElement("option");
+      opt.value = target;
+      opt.textContent = "Saved Microphone (Offline)";
+      grp.appendChild(opt);
+    }
+    grp.style.display = grp.children.length > 0 ? "" : "none";
+  }
+  sel.value = target;
+}
+
 function renderForm() {
+  renderMicTargetOptions();
   document.getElementById("muteMode").value = globalSettings.mute_mode || "hardware";
   document.getElementById("preferredApp").value = globalSettings.preferred_app || "auto";
+  document.getElementById("restoreFocus").checked = globalSettings.restore_focus !== false;
   document.getElementById("doubleTapLeave").checked = globalSettings.double_tap_leave !== false;
   document.getElementById("dialStep").value = Number(globalSettings.dial_step || 4);
   document.getElementById("autoSwitchOnCall").checked = !!globalSettings.auto_switch_on_call;
@@ -80,16 +119,44 @@ function renderDecks() {
 
 function updateLiveStatus(p) {
   if (!p) return;
+
+  if (p.osTag === "macOS") {
+    const row = document.getElementById("micTargetRow");
+    if (row) row.style.display = "none";
+  }
+  if (Array.isArray(p.mics)) {
+    knownMics = p.mics;
+    renderMicTargetOptions();
+  }
+
   const micEl = document.getElementById("micBadge");
+  const total = Number(p.micCount || 0);
+  const mutedCount = Number(p.micMutedCount || 0);
+  const liveCount = Math.max(0, total - mutedCount);
+  const isPartial = !p.micMuted && total > 1 && mutedCount > 0 && liveCount > 0;
+
   if (!p.micAvailable) {
-    micEl.textContent = "NO MIC DETECTED";
+    micEl.textContent = p.micTargetMissing ? "MIC OFFLINE" : "NO MIC DETECTED";
     micEl.className = "pill idle";
   } else if (p.micMuted) {
-    micEl.textContent = `MIC MUTED (${p.micVolume ?? 0}%)`;
+    micEl.textContent = total > 1 ? `ALL MICS MUTED (${total}/${total})` : `MIC MUTED (${p.micVolume ?? 0}%)`;
     micEl.className = "pill muted";
+  } else if (isPartial) {
+    micEl.textContent = `PARTIAL: ${liveCount}/${total} LIVE`;
+    micEl.className = "pill partial";
   } else {
-    micEl.textContent = `MIC LIVE (${p.micVolume ?? 100}%)`;
+    micEl.textContent = total > 1 ? `ALL MICS LIVE (${total})` : `MIC LIVE (${p.micVolume ?? 100}%)`;
     micEl.className = "pill";
+  }
+
+  const micTargetEl = document.getElementById("micTargetInfo");
+  if (micTargetEl) {
+    const controlling = p.osTag === "macOS"
+      ? "macOS System Input Volume"
+      : (p.micActiveName || "All Active Mics");
+    const txt = `Controlling: ${controlling}`;
+    micTargetEl.textContent = txt;
+    micTargetEl.title = txt;
   }
 
   const callEl = document.getElementById("callBadge");
@@ -116,12 +183,20 @@ function updateLiveStatus(p) {
 }
 
 function wireEvents() {
+  document.getElementById("micTarget").addEventListener("change", (e) => {
+    globalSettings.mic_target = e.target.value;
+    saveGlobal();
+  });
   document.getElementById("muteMode").addEventListener("change", (e) => {
     globalSettings.mute_mode = e.target.value;
     saveGlobal();
   });
   document.getElementById("preferredApp").addEventListener("change", (e) => {
     globalSettings.preferred_app = e.target.value;
+    saveGlobal();
+  });
+  document.getElementById("restoreFocus").addEventListener("change", (e) => {
+    globalSettings.restore_focus = e.target.checked;
     saveGlobal();
   });
   document.getElementById("doubleTapLeave").addEventListener("change", (e) => {
