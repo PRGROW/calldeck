@@ -34,7 +34,7 @@ class TestCallDeckPackage(unittest.TestCase):
     def test_manifest_and_core_files(self):
         m = self.manifest
         self.assertEqual(m["UUID"], PLUGIN_UUID)
-        self.assertEqual(m["Version"], "1.2.0.0")
+        self.assertEqual(m["Version"], "1.2.1.0")
         self.assertEqual(m["SDKVersion"], 3)
         self.assertEqual(m["Nodejs"]["Version"], "24")
         self.assertEqual(m["CodePath"], "bin/plugin.mjs")
@@ -168,21 +168,31 @@ class TestCallDeckPackage(unittest.TestCase):
                     actions = pm["Controllers"][0]["Actions"]
                     self.assertEqual(len(actions), DEVICES[dev_id]["cols"] * DEVICES[dev_id]["rows"])
 
+                    checked_static_img = False
                     for coord, act in actions.items():
-                        img_rel = act["States"][0]["Image"]
-                        img_arc = f"{sd_root}Profiles/{pfolder}/{img_rel}"
-                        self.assertIn(img_arc, pnames, f"Missing image {img_arc}")
-                        if idx == 0 and coord == "0,0":
-                            im = Image.open(BytesIO(pz.read(img_arc)))
-                            self.assertEqual(im.size, (144, 144))
-
+                        st0 = act["States"][0]
                         if act["UUID"] in expected_keypad_uuids:
+                            # Live plugin actions MUST NOT set a profile-level custom "Image"
+                            # or Stream Deck will block dynamic setImage() updates!
+                            self.assertNotIn(
+                                "Image",
+                                st0,
+                                f"Live action {act['UUID']} in {prof_rel} must not set custom State.Image",
+                            )
                             found_keypad.add(act["UUID"])
-                        elif act["UUID"] == "com.elgato.streamdeck.system.hotkey":
-                            hk = act["Settings"]["Hotkeys"][0]
-                            if not is_mac:
-                                self.assertGreater(hk["VKeyCode"], 0)
-                            self.assertGreater(hk["QTKeyCode"], 0)
+                        else:
+                            img_rel = st0["Image"]
+                            img_arc = f"{sd_root}Profiles/{pfolder}/{img_rel}"
+                            self.assertIn(img_arc, pnames, f"Missing image {img_arc}")
+                            if not checked_static_img:
+                                im = Image.open(BytesIO(pz.read(img_arc)))
+                                self.assertEqual(im.size, (144, 144))
+                                checked_static_img = True
+                            if act["UUID"] == "com.elgato.streamdeck.system.hotkey":
+                                hk = act["Settings"]["Hotkeys"][0]
+                                if not is_mac:
+                                    self.assertGreater(hk["VKeyCode"], 0)
+                                self.assertGreater(hk["QTKeyCode"], 0)
 
                     if dev_id == "plus":
                         enc_ctrl = next((c for c in pm["Controllers"] if c["Type"] == "Encoder"), None)

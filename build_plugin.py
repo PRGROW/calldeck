@@ -31,7 +31,7 @@ DIST_DIR = ROOT / "dist"
 ASSETS_DIR = ROOT / "assets"
 
 PLUGIN_UUID = "io.github.prgrow.calldeck"
-PLUGIN_VERSION = "1.2.0.0"
+PLUGIN_VERSION = "1.2.1.0"
 
 DEVICES = {
     "xl":   {"name": "XL",   "full_name": "Stream Deck XL",   "model": "20GAT9901", "type": 2, "cols": 8, "rows": 4},
@@ -322,24 +322,39 @@ def generate_plugin_icons() -> None:
 # ---------------------------------------------------------------------------
 # 2. Stream Deck v2.0 Profile Builder
 # ---------------------------------------------------------------------------
-def build_action_json(spec: KeySpec, img_name: str, os_name: str, seed: str) -> dict:
+def build_action_json(spec: KeySpec, img_name: Optional[str], os_name: str, seed: str) -> dict:
     aid = det_uuid(f"action:{seed}")
     state = {
         "FontFamily": "",
         "FontSize": 10,
         "FontStyle": "",
         "FontUnderline": False,
-        "Image": f"Images/{img_name}",
         "OutlineThickness": 2,
         "ShowTitle": False,
         "Title": spec.label,
         "TitleAlignment": "bottom",
         "TitleColor": "#ffffff",
     }
+    if img_name:
+        state["Image"] = f"Images/{img_name}"
     act = spec.action
     t = act["type"]
 
     if t == "calldeck":
+        # IMPORTANT: Do NOT set a custom "Image" on live CallDeck actions in bundled
+        # profiles — Elgato Stream Deck treats a profile-level "Image" as a user icon
+        # override that permanently blocks dynamic setImage() SVG updates!
+        live_state = {
+            "FontFamily": "",
+            "FontSize": 10,
+            "FontStyle": "",
+            "FontUnderline": False,
+            "OutlineThickness": 2,
+            "ShowTitle": False,
+            "Title": "",
+            "TitleAlignment": "bottom",
+            "TitleColor": "#ffffff",
+        }
         return {
             "ActionID": aid,
             "LinkedTitle": True,
@@ -348,7 +363,7 @@ def build_action_json(spec: KeySpec, img_name: str, os_name: str, seed: str) -> 
             "Resources": None,
             "Settings": {},
             "State": 0,
-            "States": [state],
+            "States": [live_state],
             "UUID": act["uuid"],
         }
 
@@ -476,16 +491,21 @@ def build_device_profile(
             for slot_idx, spec in enumerate(specs):
                 col = slot_idx % cols
                 row = slot_idx // cols
-                cache_key = (spec.label, spec.glyph, spec.cat)
-                if cache_key not in icon_cache:
-                    icon_img = render_icon(spec.label, spec.glyph, spec.cat)
-                    buf = BytesIO()
-                    icon_img.save(buf, format="PNG", optimize=True)
-                    icon_cache[cache_key] = buf.getvalue()
+                if spec.action["type"] == "calldeck":
+                    # Live plugin actions draw dynamically via setImage() and fall back
+                    # to manifest.json default icons when offline — never stamp a custom PNG.
+                    actions[f"{col},{row}"] = build_action_json(spec, None, os_name, f"{seed_prefix}:p{p_idx}:{col},{row}")
+                else:
+                    cache_key = (spec.label, spec.glyph, spec.cat)
+                    if cache_key not in icon_cache:
+                        icon_img = render_icon(spec.label, spec.glyph, spec.cat)
+                        buf = BytesIO()
+                        icon_img.save(buf, format="PNG", optimize=True)
+                        icon_cache[cache_key] = buf.getvalue()
 
-                img_name = f"p{p_idx}_{col}_{row}.png"
-                zf.writestr(f"{base}/Profiles/{p_folder}/Images/{img_name}", icon_cache[cache_key])
-                actions[f"{col},{row}"] = build_action_json(spec, img_name, os_name, f"{seed_prefix}:p{p_idx}:{col},{row}")
+                    img_name = f"p{p_idx}_{col}_{row}.png"
+                    zf.writestr(f"{base}/Profiles/{p_folder}/Images/{img_name}", icon_cache[cache_key])
+                    actions[f"{col},{row}"] = build_action_json(spec, img_name, os_name, f"{seed_prefix}:p{p_idx}:{col},{row}")
 
             controllers = [{"Actions": actions, "Type": "Keypad"}]
             if device_id == "plus":

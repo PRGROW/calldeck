@@ -60,12 +60,13 @@ jobs:
 
           Double-click **`CallDeck.streamDeckPlugin`** below to install into Elgato Stream Deck (v6.5+ / v7 / v8 on **Windows** and **macOS**).
 
-          ### What's New in v1.2.0
-          - **Multi-Mic Windows Core Audio Fix (Webex / Headset / USB Mic Setups):** CallDeck now enumerates **all active Windows microphones** (`IMMDeviceEnumerator.EnumAudioEndpoints`) instead of muting only Windows' single *Default Communications* device.
-            - **All Active Mics (New Default):** Mutes/unmutes every active mic together so Webex, Teams, Zoom, or Discord can never stay hot on a secondary headset/USB/webcam mic.
-            - **Specific Microphone Picker:** Choose any individual microphone by friendly name (or *Default Communications* / *Default System*) right in the Property Inspector.
-            - **Zero False-Muted Guarantee:** The key only turns red **`MUTED`** when *every* targeted mic confirms muted — if one is still live it shows an amber **`1/2 LIVE`** warning (and tapping once mutes all of them). If a picked USB mic is unplugged, it shows **`Mic Offline`** instead of silently muting the wrong device.
-          - **Focus-Safe Background Shortcuts (`AttachThreadInput` + `SendInput` + Focus Restore):** Camera, Raise Hand, and Leave Call now use Win32 `AttachThreadInput` + hardware-scan-code `SendInput`, verify the meeting process actually took foreground before firing (preventing accidental `Ctrl+W`/`Ctrl+L` in unrelated windows), and **automatically pop focus back to your previous window** afterward.
+          ### What's New in v1.2.1
+          - **Fixed Bundled Profile Live Key Updates (XL, MK.2, +, Neo & Mini):** Removed profile-level custom `"Image"` overrides from the 6 live CallDeck actions inside all 10 bundled `.streamDeckProfile` files. Previously Stream Deck treated those static PNGs as user custom icons, blocking live `MUTED`/`LIVE`/`ON AIR` SVG updates until keys were re-dragged from the sidebar. Now every bundled profile updates live immediately out of the box! *(If you already installed an earlier bundled profile, delete the old CallDeck profile in Stream Deck Settings and click **Install / Open CallDeck Profile** once to refresh it.)*
+          - **Clearer OS Hardware Mute vs. In-App Mute Behavior:** Added an explicit note in the Property Inspector and README spelling out that default **OS Hardware Mic** mode tracks/toggles Windows/macOS microphone mute directly (so Teams/Webex/Zoom's own in-app mic button won't change even though your audio is muted — switch to **Hybrid** mode if you also want the in-app icon toggled).
+
+          ### Highlights from v1.2.0
+          - **Multi-Mic Windows Core Audio Fix (Webex / Headset / USB Mic Setups):** Enumerates all active Windows microphones (`IMMDeviceEnumerator.EnumAudioEndpoints`) with **All Active Mics (New Default)** + a **Specific Microphone Picker** by friendly name + strict-truth LED (`MUTED` only when *every* targeted mic confirms muted; amber `1/2 LIVE` if any mic is still hot).
+          - **Focus-Safe Background Shortcuts (`AttachThreadInput` + `SendInput` + Focus Restore):** Camera, Raise Hand, and Leave Call verify the meeting process took focus before firing and automatically pop focus back to your previous window afterward.
           - **Improved Webex Detection:** Better handling of classic `atmgr` meeting windows, multi-window Webex desktop calls, and browser Webex tabs (`web.webex.com`).
 
           ### Core Highlights
