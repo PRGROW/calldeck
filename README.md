@@ -62,6 +62,24 @@
 
 ---
 
+## Keyboard Shortcuts & App Conflicts
+
+- **Mic Mute (default OS Hardware mode), Push-to-Talk, and Stream Deck + Volume Dials do NOT use keyboard shortcuts** — they talk directly to Windows Core Audio / macOS CoreAudio.
+- **Camera Toggle, Raise Hand, Leave Call, and optional Hybrid Mic Mute mode** dispatch each meeting platform's native keyboard shortcut to the detected call window:
+
+| Platform | Camera Toggle (Win / macOS) | Raise Hand (Win / macOS) | Leave Call (Win / macOS) | Hybrid Mute Only (Win / macOS) |
+| --- | --- | --- | --- | --- |
+| **Microsoft Teams** | `Ctrl+Shift+O` / `Cmd+Shift+O` | `Ctrl+Shift+K` / `Cmd+Shift+K` | `Ctrl+Shift+H` / `Cmd+Shift+H` | `Ctrl+Shift+M` / `Cmd+Shift+M` |
+| **Zoom** | `Alt+V` / `Cmd+Shift+V` | `Alt+Y` / `Option+Y` | `Alt+Q` / `Cmd+W` | `Alt+A` / `Cmd+Shift+A` |
+| **Google Meet** | `Ctrl+E` / `Cmd+E` | `Ctrl+Alt+H` / `Ctrl+Cmd+H` | `Ctrl+W` / `Cmd+W` | `Ctrl+D` / `Cmd+D` |
+| **Discord** | `Ctrl+Shift+V` / `Cmd+Shift+V` | — | `Ctrl+Shift+D` / `Cmd+Shift+D` | `Ctrl+Shift+M` / `Cmd+Shift+M` |
+| **Slack Huddle** | `Ctrl+Shift+V` / `Cmd+Shift+V` | — | `Ctrl+Shift+H` / `Cmd+Shift+H` | `Ctrl+Shift+Space` / `Cmd+Shift+Space` |
+| **Cisco Webex** | `Ctrl+Shift+V` / `Cmd+Shift+V` | `Ctrl+Shift+R` / `Cmd+Shift+R` | `Ctrl+L` / `Cmd+L` | `Ctrl+M` / `Cmd+Shift+M` |
+
+> **Tip — Global Hotkey Clashes:** Because Windows/macOS global hotkeys intercept key combos before they reach your meeting window, background utilities can occasionally clash with these shortcuts (for example, **Evernote's default global search uses `Ctrl+Shift+K`**, which conflicts with **Teams Raise Hand**; GPU overlays or clipboard managers can claim `Ctrl+Shift+V` or `Alt+...`). If a CallDeck shortcut triggers another app, simply remap or disable that global shortcut in the other app's settings.
+
+---
+
 ## Bundled Dark-Glass Profiles (All 5 Stream Deck Models)
 
 Every bundled profile includes all 6 live CallDeck actions plus quick meeting launchers (`Teams`, `Zoom`, `Google Meet`, `Discord`, `Slack`, `Webex`) and 1-tap live chat snippets (`"Heads up, I think you're muted!"`, `"One second — right with you!"`, `"BRB in 2 minutes!"`):
